@@ -1,0 +1,2211 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>像素工坊 · Pixel Workshop</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #16202e;
+      color: #fff6dc;
+      font:
+        16px/1.5 "PingFang SC",
+        "Microsoft YaHei",
+        system-ui,
+        sans-serif;
+    }
+    button,
+    textarea,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: 0;
+      background: none;
+      font-weight: 700;
+      touch-action: manipulation;
+    }
+    button:focus-visible {
+      outline: 3px solid #fa964f;
+      outline-offset: 2px;
+    }
+    button:hover {
+      filter: brightness(1.09);
+    }
+    button:active {
+      translate: 0 2px;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    canvas {
+      image-rendering: pixelated;
+      display: block;
+    }
+    #game {
+      width: min(100%, 1700px, calc((100dvh - 158px) * 1.7067));
+      margin: auto;
+      min-width: min(100%, 830px);
+      background: #273047;
+      box-shadow: 0 0 0 3px #101725;
+      position: relative;
+      container-type: inline-size;
+    }
+    body {
+      min-height: 100dvh;
+      display: grid;
+      align-content: center;
+    }
+    header,
+    footer,
+    nav,
+    .row,
+    .controls,
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      padding: 0 2.2%;
+      height: 66px;
+      justify-content: space-between;
+      border-bottom: 3px solid #171c32;
+      box-shadow: inset 0 -3px #384660;
+    }
+    nav {
+      gap: 8px;
+    }
+    nav button,
+    .control {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      color: #c8d2df;
+      padding: 9px 14px;
+      font-size: 15px;
+    }
+    button svg {
+      flex: none;
+    }
+    nav .on {
+      background: #41546b;
+      color: #87f4cc;
+      box-shadow:
+        0 3px #141f30,
+        inset 0 2px #5f7084;
+      border-radius: 5px;
+    }
+    .brand {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .brand small {
+      font: bold 10px monospace;
+      color: #88d8c6;
+      display: block;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+    #logo {
+      width: 41px;
+    }
+    .clock {
+      font: 700 17px monospace;
+      letter-spacing: 1px;
+      color: #fff1bd;
+      gap: 8px;
+    }
+    .control {
+      background: #36445c;
+      box-shadow: 0 3px #161c2d;
+      border-radius: 5px;
+      padding: 9px;
+    }
+    .controls {
+      gap: 10px;
+    }
+    .count {
+      font: 700 13px monospace;
+      background: #ffd269;
+      border-radius: 4px;
+      color: #48354a;
+      padding: 1px 5px;
+    }
+    #scene {
+      position: relative;
+      aspect-ratio: 512/300;
+      container-type: inline-size;
+    }
+    #map {
+      width: 100%;
+    }
+    #viewport {
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #9c7556 #433342;
+    }
+    .spot,
+    .plaque,
+    .fix {
+      position: absolute;
+      transform: translateX(-50%);
+      padding: 0;
+    }
+    .spot {
+      width: 16.8%;
+      height: 28%;
+      color: #2e283b;
+      font-size: 1.23cqw;
+    }
+    .spot:hover .bubble,
+    .spot:focus-visible .bubble {
+      translate: 0 -4px;
+      background: #fff6be;
+    }
+    .bubble,
+    .name,
+    .plaque,
+    .fix b {
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5cqw;
+      letter-spacing: 0.05em;
+      line-height: 1.2;
+      font-weight: 800;
+      border: 0.21cqw solid #483044;
+      box-shadow: 0 0.23cqw #53334970;
+      border-radius: 0.45cqw;
+    }
+    .bubble,
+    .name,
+    .fix b {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .bubble {
+      top: 0;
+      background: #fffbe6;
+      padding: 0.31cqw 0.68cqw;
+      transition: translate 0.14s;
+    }
+    .bubble:after {
+      content: "";
+      position: absolute;
+      width: 0.65cqw;
+      height: 0.65cqw;
+      bottom: -0.49cqw;
+      left: 48%;
+      background: inherit;
+      transform: rotate(45deg);
+      border: solid #483044;
+      border-width: 0 0.2cqw 0.2cqw 0;
+    }
+    .dot {
+      width: 0.66cqw;
+      height: 0.66cqw;
+      background: var(--c);
+      box-shadow: 0 0 0 0.1cqw #42344842;
+    }
+    .name {
+      bottom: 0;
+      font-size: 1.25cqw;
+      letter-spacing: 0.02em;
+      color: #fff9ed;
+      background: #34354b;
+      border-color: #27223a;
+      padding: 0.3cqw 0.6cqw;
+      box-shadow:
+        inset 0 0.14cqw #52536a,
+        0 0.25cqw #48304455;
+    }
+    .name i {
+      font-style: normal;
+      color: var(--tag);
+      font-size: 1.12cqw;
+    }
+    .plaque {
+      font-size: 1.38cqw;
+      line-height: 1.4;
+      padding: 0.16cqw 1.02cqw;
+      background: var(--g);
+      color: #fff;
+      text-shadow: 0 0.11cqw #39293f80;
+      box-shadow:
+        inset 0 0.2cqw #ffffff50,
+        inset 0 -0.19cqw #0002,
+        0 0.26cqw #40273b6b;
+      pointer-events: none;
+    }
+    .plaque:before,
+    .plaque:after {
+      content: "";
+      height: 0.35cqw;
+      width: 0.35cqw;
+      background: #fff1bd;
+    }
+    .fix {
+      width: 15%;
+      height: 17%;
+      top: 2%;
+      left: 50%;
+    }
+    .fix b {
+      bottom: 0;
+      background: #ffd56b;
+      color: #51334a;
+      padding: 0.22cqw 0.76cqw;
+      font-size: 1.25cqw;
+    }
+    .fix:hover b {
+      background: #fff398;
+    }
+    .phone {
+      top: 31%;
+      height: 16%;
+      width: 10%;
+    }
+    .phone b {
+      bottom: -5%;
+      font-size: 1.11cqw;
+      background: #fff4d3;
+    }
+    #cat {
+      top: 56%;
+      height: 13%;
+      width: 9%;
+    }
+    .calling .bubble {
+      background: #ffdf76;
+      animation: ring 0.25s steps(2) infinite;
+    }
+    @keyframes ring {
+      50% {
+        translate: 2px -2px;
+      }
+    }
+    footer {
+      height: 92px;
+      padding: 0 2%;
+      gap: 1.45%;
+      border-top: 3px solid #1a1a31;
+      box-shadow: inset 0 3px #48516a;
+    }
+    #portrait {
+      width: 58px;
+      height: 58px;
+      background: #f4bc78;
+      border: 3px solid #11182d;
+      border-radius: 7px;
+      box-shadow: 0 0 0 2px #526078;
+    }
+    #feed {
+      flex: 1;
+      min-width: 0;
+    }
+    #who {
+      font-size: 14px;
+      color: #86e4c0;
+      font-weight: 700;
+    }
+    #say {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      margin-top: 3px;
+      font-size: clamp(14px, 1.38cqw, 19px);
+    }
+    .action {
+      background: #ffcc61;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      color: #412e39;
+      font-weight: 850;
+      padding: 11px 18px;
+      border: 2px solid #2a2033;
+      border-radius: 7px;
+      box-shadow:
+        inset 0 3px #fff5,
+        0 3px #a2623d;
+      white-space: nowrap;
+    }
+    .mint {
+      background: #7ce1bf;
+      box-shadow:
+        inset 0 3px #fffa,
+        0 3px #397f75;
+    }
+    .plain {
+      background: #fff7df;
+      box-shadow: 0 3px #b6a083;
+    }
+    dialog {
+      padding: 0;
+      border: 4px solid #262437;
+      border-radius: 10px;
+      box-shadow:
+        0 6px #13192a,
+        0 14px 55px #15172b66;
+      background: #fff5df;
+      color: #373046;
+      width: min(94%, 570px);
+      max-height: 90dvh;
+      max-height: min(90dvh, 820px);
+    }
+    dialog::backdrop {
+      background: #13152698;
+    }
+    #panel {
+      padding: 20px;
+      overflow-wrap: anywhere;
+    }
+    #head {
+      background: #303a52;
+      color: #fff3d4;
+      font-size: 19px;
+      font-weight: 800;
+      padding: 10px 18px;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    #head button {
+      font-size: 24px;
+    }
+    .box {
+      background: #fffcf1;
+      border: 2px solid #c7af92;
+      border-radius: 6px;
+      padding: 13px;
+      margin: 10px 0;
+    }
+    .box p {
+      margin: 5px 0;
+    }
+    .sub {
+      color: #706078;
+      font-size: 14px;
+    }
+    label {
+      display: block;
+      font-weight: 700;
+      margin: 15px 0 6px;
+    }
+    input,
+    textarea,
+    select {
+      border: 2px solid #a78b80;
+      background: #fffdfa;
+      border-radius: 5px;
+      width: 100%;
+      padding: 9px;
+      display: block;
+    }
+    textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+    #panel .row {
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    #panel .action {
+      padding: 8px 14px;
+      font-size: 15px;
+    }
+    #panel .ticket {
+      display: block;
+      text-align: left;
+      width: 100%;
+    }
+    .ticket:hover {
+      border-color: #438978;
+    }
+    .pill {
+      font-size: 13px;
+      display: inline-block;
+      background: #afe3cb;
+      color: #25544a;
+      border-radius: 4px;
+      padding: 3px 7px;
+      margin-right: 6px;
+      font-weight: 700;
+    }
+    h3 {
+      margin: 14px 0 5px;
+    }
+    #panel p {
+      white-space: pre-line;
+    }
+    #panel .terminal {
+      background: #253249;
+      color: #beecdb;
+      padding: 14px;
+      border-radius: 5px;
+      font: 15px/1.8 monospace;
+      white-space: pre-wrap;
+    }
+    .small {
+      font-size: 13px;
+      color: #bcc8d5;
+    }
+    #notice {
+      position: absolute;
+      top: 80px;
+      max-width: 94%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 2px solid #272136;
+      z-index: 10;
+      background: #34374c;
+      padding: 9px 17px;
+      box-shadow: 0 3px #13192a;
+      border-radius: 6px;
+      font-size: 15px;
+      text-align: center;
+      pointer-events: none;
+    }
+    #panel .selected {
+      background: #87e4bd;
+    }
+    .muted {
+      color: #aab6cd;
+      font-size: 12px;
+    }
+    .callLine {
+      background: #fff6ce;
+      border-color: #b88751;
+    }
+    @media (max-width: 850px) {
+      .clock,
+      .brand small {
+        display: none;
+      }
+      header {
+        height: 58px;
+      }
+      .brand {
+        font-size: 18px;
+        gap: 7px;
+      }
+      nav button {
+        padding: 9px 8px;
+      }
+      footer .action {
+        padding: 10px 13px;
+      }
+      #portrait {
+        width: 48px;
+        height: 48px;
+      }
+    }
+    @media (max-width: 740px) {
+      body {
+        align-content: start;
+      }
+      #scene {
+        width: 900px;
+      }
+      header {
+        gap: 3px;
+        flex-wrap: wrap;
+        height: auto;
+        padding: 9px 12px;
+      }
+      nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-around;
+        margin-top: 6px;
+      }
+      nav button {
+        font-size: 14px;
+        gap: 5px;
+      }
+      footer {
+        flex-wrap: wrap;
+        height: auto;
+        gap: 12px;
+        padding: 14px;
+      }
+      #feed {
+        min-width: 70%;
+      }
+      #say {
+        font-size: 14px;
+      }
+      footer .action {
+        flex: 1;
+        font-size: 15px;
+      }
+      #logo {
+        width: 35px;
+      }
+      .muted {
+        display: none;
+      }
+      #panel {
+        padding: 14px;
+      }
+      .control {
+        padding: 7px;
+      }
+      #notice {
+        top: 110px;
+        width: max-content;
+      }
+    }
+    .jump {
+      display: none;
+    }
+    @media (max-width: 740px) {
+      .jump {
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        padding: 6px 3px;
+        background: #1b263b;
+        border-bottom: 2px solid #141a29;
+      }
+      .jump button {
+        font-size: 14px;
+        padding: 6px 8px;
+        color: #aac3d7;
+        border-radius: 4px;
+      }
+      .jump .chosen {
+        color: #fff2c6;
+        background: #44516c;
+      }
+      #say {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+      #notice {
+        top: 158px;
+      }
+    }
+    @media (max-width: 380px) {
+      nav button {
+        font-size: 13px;
+        padding: 8px 4px;
+      }
+      .jump button {
+        padding: 6px 4px;
+      }
+      .brand {
+        font-size: 16px;
+      }
+    }
+  </style>
+  <div id="game">
+    <header>
+      <div class="brand">
+        <canvas id="logo" width="22" height="22"></canvas>
+        <div>像素工坊<small>PIXEL WORKSHOP</small></div>
+      </div>
+      <nav>
+        <button class="on" id="home" data-ico="home">办公室</button
+        ><button id="board" data-ico="board">
+          工单墙 <span class="count" id="cnt"></span></button
+        ><button id="calls" data-ico="tel">通话簿</button>
+      </nav>
+      <div class="controls">
+        <div class="clock row">
+          <canvas id="sun" width="20" height="20"></canvas
+          ><span id="time"></span>
+        </div>
+        <button class="control" id="audio" aria-label="切换音效"></button
+        ><button
+          class="control"
+          id="config"
+          data-ico="settings"
+          aria-label="设置"
+        ></button>
+      </div>
+    </header>
+    <div class="jump">
+      <button>产品组</button><button>研发组</button
+      ><button class="chosen">中厅</button><button>质量组</button
+      ><button>调度组</button>
+    </div>
+    <div id="viewport">
+      <div id="scene">
+        <canvas id="map" width="512" height="300"></canvas>
+        <button id="wall" class="fix"><b>工单墙</b></button>
+        <button id="dial" class="fix phone"><b>调度台</b></button>
+        <button id="cat" class="fix" aria-label="橘猫"></button>
+      </div>
+    </div>
+    <footer>
+      <canvas width="34" height="34" id="portrait"></canvas>
+      <div id="feed">
+        <div id="who"></div>
+        <div id="say" aria-live="polite"></div>
+      </div>
+      <button class="action mint" id="dispatch" data-ico="tel">电话派单</button
+      ><button class="action" id="request" data-ico="add">提需求</button>
+    </footer>
+    <div id="notice" hidden></div>
+    <dialog id="pop">
+      <div id="head" class="row">
+        <span id="title"></span><button aria-label="关闭" id="close">×</button>
+      </div>
+      <div id="panel"></div>
+    </dialog>
+  </div>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id),
+      ink = "#37283c",
+      wood = "#996043",
+      peach = "#ffdea4",
+      shade = "#764851";
+    const icons = {
+      home: "M3 11 12 3 21 11 M5 10V21H10V15H14V21H19V10",
+      tel: "M4 3H8L10 8 7 11Q9 15 13 17L16 14 21 16V20Q20 23 14 21Q5 18 3 8Q2 4 4 3",
+      board: "M3 4H21V20H3Z M7 8V15 M12 8V12 M17 8V17",
+      add: "M12 4V20M4 12H20",
+      off: "M3 9H7L12 5V19L7 15H3Z M16 9L22 15 M22 9L16 15",
+      on: "M3 9H7L12 5V19L7 15H3Z M16 9Q19 12 16 15 M19 6Q25 12 19 18",
+      settings:
+        "M9 3H15L16 6L19 7L21 11L19 14L20 17L16 20L13 19L10 21L5 19V16L2 13L4 9V6L8 6Z M15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12",
+    };
+    function icon(key) {
+      return (
+        '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="square"><path d="' +
+        icons[key] +
+        '"/></svg>'
+      );
+    }
+    document
+      .querySelectorAll("[data-ico]")
+      .forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.ico)));
+    const people = [
+      [
+        "小葵",
+        "产品经理",
+        "产品组",
+        "#b74e38",
+        "#ff9050",
+        "#f68552",
+        "接收想法，确认交付范围与验收标准。",
+      ],
+      [
+        "阿梨",
+        "需求分析",
+        "产品组",
+        "#55334b",
+        "#a25b72",
+        "#f77c8b",
+        "核对正常路径、边界条件和失败分支。",
+      ],
+      [
+        "青松",
+        "架构师",
+        "研发组",
+        "#2b4149",
+        "#477782",
+        "#60c8b3",
+        "划分模块，明确接口和数据约束。",
+      ],
+      [
+        "阿蓝",
+        "开发工程师",
+        "研发组",
+        "#334574",
+        "#567dcb",
+        "#5284e3",
+        "认领工单，编写代码和单元测试。",
+      ],
+      [
+        "小柠",
+        "测试工程师",
+        "质量组",
+        "#b07937",
+        "#ffce5c",
+        "#f7ad36",
+        "用独立场景验证实现，记录回归结果。",
+      ],
+      [
+        "紫苏",
+        "审查工程师",
+        "质量组",
+        "#503d84",
+        "#9171cb",
+        "#a987dd",
+        "核对变更和验收标准，审查异常处理。",
+      ],
+      [
+        "大麦",
+        "总管",
+        "调度组",
+        "#664038",
+        "#98654d",
+        "#ed7051",
+        "接收产品工单，电话调度各组，跟进交接。",
+      ],
+      [
+        "阿墨",
+        "运维工程师",
+        "调度组",
+        "#283351",
+        "#425578",
+        "#54afa9",
+        "准备构建、部署检查和回滚方案。",
+      ],
+    ];
+    const xx = [71, 169, 343, 441],
+      pos = people.map((_, i) => [xx[i % 4], i < 4 ? 122 : 248]);
+    const groups = [
+      ["产品组", "#d76651", "#ffc0a1"],
+      ["研发组", "#258f80", "#84ead3"],
+      ["质量组", "#8063b5", "#d6beff"],
+      ["调度组", "#396ba4", "#a4dbff"],
+    ];
+    let c = $("map").getContext("2d"),
+      tick = 0;
+    function r(x, y, w, h, a) {
+      c.fillStyle = a;
+      c.fillRect(Math.round(x), Math.round(y), w, h);
+    }
+    function rect(x, y, w, h, a, b = ink) {
+      r(x, y, w, h, b);
+      r(x + 1, y + 1, w - 2, h - 2, a);
+    }
+    function bevel(x, y, w, h, a, b = ink) {
+      r(x + 2, y, w - 4, h, b);
+      r(x, y + 2, w, h - 4, b);
+      r(x + 1, y + 1, w - 2, h - 2, b);
+      r(x + 2, y + 1, w - 4, h - 2, a);
+      r(x + 1, y + 2, w - 2, h - 4, a);
+    }
+    function at(x, y, f) {
+      c.save();
+      c.translate(x, y);
+      f();
+      c.restore();
+    }
+    function ellipse(x, y, w, h, color) {
+      for (let j = -h; j <= h; j++) {
+        let a = Math.round(w * Math.sqrt(1 - (j * j) / (h * h)));
+        r(x - a, y + j, a * 2 + 1, 1, color);
+      }
+    }
+    function sprite(x, y, rows, p) {
+      rows.forEach((a, j) =>
+        [...a].forEach((s, i) => {
+          if (p[s]) r(x + i, y + j, 1, 1, p[s]);
+        }),
+      );
+    }
+    function logo() {
+      c = $("logo").getContext("2d");
+      r(10, 2, 2, 6, "#ffce68");
+      r(9, 1, 4, 3, "#ffce68");
+      bevel(2, 5, 18, 14, "#71dabb", "#151b36");
+      r(0, 9, 2, 6, "#feaf63");
+      r(20, 9, 2, 6, "#feaf63");
+      r(5, 6, 12, 1, "#dbffec");
+      bevel(4, 8, 14, 8, "#24304a");
+      r(7, 10, 2, 4, "#fffaab");
+      r(13, 10, 2, 4, "#fffaab");
+      r(5, 19, 3, 2, "#69bea4");
+      r(14, 19, 3, 2, "#69bea4");
+      c = $("sun").getContext("2d");
+      ellipse(10, 10, 5, 5, "#ffd461");
+      for (let i = 0; i < 8; i++)
+        r(
+          9 + Math.sin(i * 0.7854) * 8,
+          9 + Math.cos(i * 0.7854) * 8,
+          2,
+          2,
+          "#ffe178",
+        );
+    }
+    logo();
+    const bg = document.createElement("canvas");
+    bg.width = 512;
+    bg.height = 300;
+    c = bg.getContext("2d");
+    let seed = 302;
+    function rand(n) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return Math.floor((seed / 4294967296) * n);
+    }
+    function pot(x, y, s = 1) {
+      at(x, y, () => {
+        c.scale(s, s);
+        ellipse(0, -1, 6, 1, "#62334744");
+        rect(-4, -7, 9, 7, "#e17d55", shade);
+        rect(-5, -8, 11, 3, "#ffb36b", shade);
+        r(-3, -5, 2, 4, "#ffd485");
+        r(2, -5, 2, 4, "#b75046");
+        r(0, -15, 1, 7, "#366356");
+        for (let [a, b] of [
+          [0, -15],
+          [-4, -13],
+          [4, -12],
+          [0, -10],
+          [-5, -9],
+          [4, -9],
+        ]) {
+          ellipse(a, b, 3, 3, "#275749");
+          ellipse(a, b - 1, 2, 2, a < 1 ? "#76b94f" : "#469858");
+          r(a - 1, b - 2, 2, 1, "#c7e578");
+        }
+      });
+    }
+    function shelf(x, y, w, h) {
+      rect(x, y, w, h, "#a06347");
+      for (let j = 0; j < Math.floor(h / 13); j++) {
+        let Y = y + 2 + j * 13;
+        rect(x + 2, Y, w - 4, 12, "#714450", shade);
+        let a = x + 4;
+        while (a < x + w - 8) {
+          let b = 2 + rand(4),
+            z = 5 + rand(5);
+          r(
+            a,
+            Y + 11 - z,
+            b,
+            z,
+            ["#e68551", "#faca68", "#5ba099", "#fbdfa7", "#537292", "#e76b65"][
+              rand(6)
+            ],
+          );
+          r(a, Y + 12 - z, b, 1, "#ffe8b6");
+          a += b + 1;
+        }
+        r(x + 1, Y + 12, w - 2, 1, "#ffd68b");
+      }
+      r(x + 1, y + 1, w - 2, 1, "#ffdf9a");
+    }
+    function win(x) {
+      at(x, 5, () => {
+        rect(-2, -2, 88, 41, "#ae7853", shade);
+        rect(0, 0, 84, 37, "#80ceef", "#fffada");
+        r(1, 12, 82, 12, "#abe2ee");
+        r(1, 24, 82, 12, "#fff0bd");
+        for (let a of [4, 42, 68]) {
+          let b = rand(7) + 7;
+          r(a, b, 14, 3, "#fffbe6");
+          r(a + 3, b - 3, 7, 4, "#fffbe6");
+        }
+        for (let a = 1; a < 78;) {
+          let b = 5 + rand(5),
+            y = 18 + rand(11);
+          r(a, y, b, 35 - y, rand(2) ? "#93b8d3" : "#6e9bbd");
+          for (let i = y + 2; i < 33; i += 4) r(a + 2, i, 2, 2, "#d3ebef");
+          a += b + 1;
+        }
+        for (let i = 5; i <= 80; i += 5) {
+          let y = 30 + rand(5);
+          ellipse(i, y, 4, 4, "#78bd79");
+          ellipse(i, y + 3, 4, 3, "#4b9c78");
+        }
+        for (let a of [12, 34, 58])
+          for (let i = 0; i < 14; i++) r(a - i, 1 + i, 3, 1, "#fffffd52");
+        for (let a of [0, 27, 54, 81]) {
+          r(a, 0, 3, 36, "#926355");
+          r(a, 0, 2, 36, "#fff2c6");
+        }
+        r(0, 14, 84, 2, "#fffbe1");
+        rect(-4, 36, 92, 4, "#fff0c9", shade);
+        r(-2, 40, 88, 2, "#61344566");
+        r(-3, -3, 90, 3, "#a16249");
+      });
+    }
+    function rug(x, y, a, b, f) {
+      bevel(x + 1, y + 2, 208, 84, "#7c484144", "#7c484144");
+      bevel(x, y, 208, 84, a, b);
+      rect(x + 3, y + 3, 202, 78, a, f);
+      for (let i = 0; i < 10; i++) {
+        r(x + 5 + i * 20, y + 6, 2, 1, f);
+        r(x + 201 - i * 20, y + 77, 2, 1, f);
+      }
+      for (let i = 9; i < 80; i += 6) {
+        r(x - 2, y + i, 3, 2, b);
+        r(x + 207, y + i, 3, 2, b);
+      }
+      for (let i = 0; i < 80; i++)
+        r(x + 5 + rand(197), y + 6 + rand(72), rand(4) + 1, 1, "#fff9d52b");
+    }
+    function floor() {
+      r(0, 0, 512, 300, ink);
+      for (let y = 51; y < 296; y += 11) {
+        r(4, y, 504, 11, "#ca895c");
+        for (let x = -rand(43); x < 508; x += 44) {
+          r(
+            x,
+            y,
+            43,
+            10,
+            ["#f1b979", "#efb174", "#f3bc83", "#f5c58b", "#efb57c"][rand(5)],
+          );
+          r(x, y, 43, 1, "#ffdc9e");
+          for (let i = 0; i < 5; i++)
+            r(
+              x + rand(36),
+              y + rand(7) + 2,
+              rand(6) + 2,
+              1,
+              rand(2) ? "#b8613c26" : "#ffe8ae6b",
+            );
+        }
+      }
+      r(0, 0, 512, 54, "#97caba");
+      for (let a = 6; a < 512; a += 8) {
+        r(a, 0, 1, 53, "#7ab4a7");
+        r(a + 1, 0, 1, 53, "#acd6b8");
+      }
+      r(0, 0, 512, 3, "#453245");
+      r(0, 3, 512, 3, "#42626166");
+      rect(0, 48, 512, 8, "#bd7756", shade);
+      r(0, 49, 512, 2, "#fbd294");
+      r(0, 56, 512, 4, "#76364738");
+      for (let x of [0, 505]) {
+        rect(x, 0, 7, 300, "#b9774f", ink);
+        r(x + 2, 2, 2, 294, "#f2ad6d");
+      }
+      rect(0, 295, 512, 5, "#975641");
+      r(2, 295, 508, 1, "#ffd18c");
+      win(34);
+      win(394);
+      shelf(139, 18, 49, 29);
+      shelf(324, 18, 49, 29);
+      pot(149, 18);
+      pot(361, 18);
+      for (let x of [18, 494]) {
+        r(x - 1, 3, 2, 16, "#452f41");
+        bevel(x - 6, 18, 13, 6, "#df7f40");
+        rect(x - 8, 22, 17, 4, "#ffbc47");
+        r(x - 4, 26, 9, 2, "#fff6a2");
+        r(x - 2, 28, 5, 2, "#fff6cd");
+        pot(x, 68, 1.5);
+      }
+      for (let x of [198, 314]) {
+        ellipse(x, 17, 9, 9, ink);
+        ellipse(x, 17, 8, 8, "#e69e58");
+        ellipse(x, 17, 7, 7, "#fffbdc");
+        r(x, 12, 1, 6, ink);
+        r(x, 17, 4, 1, ink);
+        r(x + 3, 16, 1, 1, ink);
+        r(x - 1, 16, 2, 2, "#cc4f46");
+      }
+      rect(212, 4, 88, 43, "#8f5145");
+      rect(214, 6, 84, 38, "#d49152", shade);
+      r(215, 7, 82, 2, "#af6b48");
+      r(213, 45, 86, 1, "#feb863");
+      for (let j = 0; j < 2; j++)
+        for (let k = 0; k < 6; k++) {
+          let x = 218 + k * 13 + rand(3),
+            y = 9 + j * 15 + rand(3);
+          r(x + 1, y + 2, 10, 12, "#75424e77");
+          r(
+            x,
+            y,
+            10,
+            12,
+            ["#fff4c4", "#ffce60", "#8ce1cd", "#ff9e84"][(k + j) % 4],
+          );
+          r(x + 4, y - 1, 2, 2, "#b44440");
+          for (let i = 0; i < 3; i++)
+            r(x + 2, y + 3 + i * 2, 4 + rand(3), 1, "#6d505580");
+        }
+      for (let x of [124, 386, 29, 482]) {
+        for (let i = 0; i < 11; i++) {
+          r(x, 2 + i * 2, 1, 3, "#397859");
+          r(
+            x + (i % 2 ? -3 : 1),
+            3 + i * 2,
+            3,
+            3,
+            i % 3 ? "#3d905d" : "#68ae5b",
+          );
+        }
+      }
+      rug(16, 69, "#e89776", "#b76a5a", "#ffce9b");
+      rug(288, 69, "#7bc6ac", "#468a80", "#c6e0a2");
+      rug(16, 195, "#b8a1d2", "#80689b", "#f3cbea");
+      rug(288, 195, "#81b5ce", "#517d99", "#c0e4de");
+      for (let x of [14, 286]) {
+        for (let j of [0, 136]) {
+          let a = x + j;
+          rect(a, 164, 70, 16, "#945245");
+          rect(a, 165, 70, 5, "#f6bc74");
+          r(a + 2, 166, 66, 1, "#ffeaa9");
+          for (let k = 0; k < 3; k++) {
+            rect(a + 2 + k * 22, 170, 22, 9, "#d88d55", shade);
+            r(a + 9 + k * 22, 172, 7, 2, shade);
+          }
+          for (let k = 0; k < 5; k++) {
+            let b = a + 6 + k * 14;
+            ellipse(b, 162, 6, 3, "#2c6951");
+            ellipse(b, 160, 5, 3, "#519d61");
+            ellipse(b - 1, 159, 4, 2, "#91c55e");
+            r(b - 3, 158, 2, 1, "#ddef87");
+            if (k % 2) r(b + 2, 159, 2, 2, "#ffe58b");
+          }
+        }
+      }
+      for (let a of [12, 284]) {
+        r(a, 185, 216, 1, "#b6604733");
+      }
+      for (let a of [17, 495]) {
+        pot(a, 143, 1.5);
+        pot(a, 272, 1.5);
+      }
+      for (let x of [231, 281]) {
+        pot(x, 61);
+        pot(x, 281, 1.5);
+      }
+      for (let a of [38, 391])
+        for (let k = 0; k < 65; k++) {
+          let x = a - k * 0.46;
+          r(x, 56 + k, 28, 1, "#fffbce29");
+          r(x + 32, 56 + k, 8, 1, "#fffbd533");
+        }
+      ellipse(256, 122, 19, 4, "#793c4855");
+      rect(240, 104, 32, 17, "#aa6746");
+      rect(242, 108, 28, 10, "#ce8351");
+      r(252, 110, 8, 2, ink);
+      rect(238, 99, 36, 10, "#ecaa66");
+      r(239, 100, 34, 2, "#ffe8a4");
+      ellipse(256, 190, 20, 7, "#ac6756");
+      ellipse(256, 189, 20, 7, "#ffdf9b");
+      ellipse(256, 189, 17, 5, "#dd9161");
+      ellipse(256, 189, 15, 4, "#efab6c");
+      for (let x of [32, 464]) {
+        rect(x, 16, 16, 18, "#fcf3c5", shade);
+        r(x + 2, 19, 12, 12, "#e58068");
+        r(x + 3, 22, 10, 9, "#ffdf8b");
+        r(x + 6, 23, 4, 5, "#fff8bc");
+      }
+    }
+    floor();
+    function desk(x, y, i) {
+      at(x, y, () => {
+        ellipse(0, 17, 41, 6, "#572f414d");
+        bevel(-14, -32, 33, 36, "#37415a");
+        bevel(-11, -30, 27, 29, "#54617a");
+        r(-8, -29, 21, 2, "#8c9ab0");
+        for (let a of [-36, 21]) {
+          rect(a, 0, 16, 18, "#9b5846");
+          rect(a + 1, 5, 14, 11, "#cf8555", shade);
+          r(a + 6, 8, 5, 2, ink);
+        }
+        rect(-38, -4, 77, 15, "#b76a46");
+        rect(-39, -9, 79, 15, "#f5b772");
+        r(-38, -8, 77, 2, "#ffdfa0");
+        r(-38, 3, 77, 2, "#cd7544");
+        r(-37, 6, 75, 1, "#ffbd70");
+        for (let j = 0; j < 7; j++)
+          r(-36 + rand(66), rand(7) - 5, 6, 1, "#c074495c");
+        rect(-5, -3, 21, 6, "#ede0c5");
+        for (let j = 0; j < 9; j++) {
+          r(-4 + j * 2, -2, 1, 1, "#8d7381");
+          r(-4 + j * 2, 0, 1, 1, "#8d7381");
+        }
+        rect(18, -3, 5, 6, "#fff2d4");
+        r(20, -2, 1, 2, shade);
+        if (i % 2) pot(33, -2);
+        else {
+          rect(32, -7, 6, 5, "#f9edda");
+          rect(27, -10, 8, 9, "#fffcda");
+          r(28, -9, 6, 2, shade);
+          r(29, -6, 4, 3, people[i][5]);
+        }
+      });
+    }
+    pos.forEach(([x, y], i) => desk(x, y, i));
+    function person(i, a, blink, ring) {
+      let [, , , hair, hilite, shirt] = people[i],
+        skin = i === 7 ? "#d68f61" : i === 6 ? "#eda269" : "#ffc489";
+      bevel(-10, 4, 21, 11, shirt);
+      r(-7, 5, 15, 2, "#fff2cb");
+      r(-2, 5, 5, 3, skin);
+      r(0, 8, 1, 6, ink);
+      if (i === 6) {
+        r(-1, 8, 3, 6, "#ad342f");
+        r(-7, 7, 3, 5, "#fed177");
+      }
+      if (i === 1 || i === 5) bevel(-13, -10, 27, 20, hair);
+      at(0, a, () => {
+        if (i === 0) {
+          bevel(4, -17, 10, 10, hair);
+          r(7, -15, 5, 2, hilite);
+          r(4, -12, 8, 2, "#ffe755");
+        }
+        bevel(-12, -12, 25, 16, hair);
+        bevel(-9, -14, 19, 6, hair);
+        r(-7, -13, 14, 3, hair);
+        bevel(-12, -3, 25, 7, skin);
+        bevel(-10, -7, 21, 15, skin);
+        r(-7, 6, 15, 1, "#ed975d");
+        r(-10, -4, 21, 3, skin);
+        r(-6, -8, 14, 2, skin);
+        r(-9, -9, 19, 3, hair);
+        r(-10, -7, 3, 6, hair);
+        r(8, -7, 3, 6, hair);
+        for (let k = 0; k < 4; k++) {
+          let x = -8 + 5 * k;
+          r(x, -8, 4, [5, 3, 4, 3][(k + i) % 4], hair);
+          r(x, -11, 3, 2, hilite);
+        }
+        r(-9, -10, 2, 4, hilite);
+        r(-7, -12, 6, 1, hilite);
+        r(5, -12, 3, 1, hilite);
+        if (i === 3 || i === 7) {
+          r(-10, -13, 21, 2, "#19243e");
+          r(-6, -15, 13, 2, "#19243e");
+          for (let x of [-13, 10]) {
+            bevel(x, -6, 5, 10, "#293453");
+            r(x + 1, -4, 3, 6, i === 3 ? "#71c7ff" : "#8dfad9");
+          }
+          r(8, 3, 4, 2, ink);
+          r(6, 4, 4, 2, ink);
+        }
+        if (i === 1) {
+          r(4, -9, 8, 2, "#ff94a1");
+          r(7, -12, 2, 8, "#ff94a1");
+          r(7, -9, 2, 2, "#ffe58e");
+        }
+        if (i === 4) {
+          r(-9, -13, 19, 3, "#f06348");
+          r(-4, -14, 10, 1, "#f06348");
+          r(8, -12, 4, 4, "#f06348");
+        }
+        if (i === 6) {
+          r(-10, -7, 2, 4, "#dbad89");
+          r(9, -7, 2, 4, "#dbad89");
+          r(-5, 4, 10, 2, hair);
+        }
+        for (let x of [-5, 4]) {
+          r(x, -1, 2, blink ? 1 : 4, ink);
+          if (!blink) r(x, -1, 1, 1, "#fff8ce");
+          r(x - 1, 3, 4, 1, "#ed8466");
+        }
+        if ([2, 5, 6].includes(i)) {
+          for (let x of [-9, 1]) {
+            rect(x, -3, 9, 7, ink);
+            r(x + 1, -2, 7, 5, "#ffe0ab");
+            r(x + 4, -1, 2, blink ? 1 : 3, ink);
+            r(x + 1, -2, 2, 2, "#fffdf8");
+          }
+          r(-1, -1, 3, 1, ink);
+        }
+        r(-1, 4, 3, 1, i == 6 ? "#ffc788" : shade);
+        if (ring) {
+          bevel(9, -6, 6, 15, "#ec5749");
+          rect(9, -6, 7, 5, "#ff7a56");
+          rect(9, 5, 7, 5, "#ff7a56");
+          bevel(11, 0, 5, 5, skin);
+        }
+      });
+      bevel(-6, 12 + a, 7, 5, skin);
+      if (!ring) bevel(8, 12 - a, 7, 5, skin);
+    }
+    function pc(i, t) {
+      rect(-25, -8, 6, 7, "#535372");
+      rect(-30, -3, 17, 3, "#808298");
+      bevel(-36, -22, 28, 19, "#3b3852");
+      r(-34, -20, 24, 13, "#182e44");
+      r(-34, -20, 24, 1, "#71859d");
+      r(-24, -6, 5, 1, "#78758b");
+      r(-12, -6, 2, 1, t % 4 ? "#8eff98" : "#42635d");
+      if (i === 0 || i === 1) {
+        r(-33, -18, 22, 10, "#deede7");
+        r(-32, -17, 5, 8, "#54b59c");
+        for (let k = 0; k < 3; k++)
+          r(
+            -26,
+            -17 + k * 3,
+            9 + k * 2,
+            2,
+            ["#ed7b55", "#76b9bf", "#ce9dc2"][k],
+          );
+      } else if (i === 7 || i === 6) {
+        for (let j = 0; j < 7; j++)
+          r(
+            -33 + 3 * j,
+            -8 - ((j * 5 + t) % 9),
+            2,
+            (j * 5 + t) % 9,
+            i === 7 ? "#63e8ab" : "#f5b761",
+          );
+      } else
+        for (let j = 0; j < 5; j++)
+          r(
+            -33 + (j % 3) * 2,
+            -18 + j * 2,
+            4 + ((j * 7 + i * 3 + Math.floor(t / 3)) % 12),
+            1,
+            ["#ff996e", "#73cddd", "#88ecb4", "#ffe18a"][(i + j) % 4],
+          );
+    }
+    function telephone(t) {
+      at(256, 98 + t, () => {
+        bevel(-12, -5, 25, 13, "#bc3540");
+        bevel(-11, -9, 23, 14, "#f35443");
+        r(-10, -6, 21, 2, "#ff8563");
+        rect(-6, -5, 13, 9, "#ffcf8f");
+        for (let x = -4; x < 6; x += 3)
+          for (let y = -4; y <= 2; y += 2) r(x, y, 2, 1, shade);
+        bevel(-15, -15, 31, 6, "#ff6b4b");
+        for (let x of [-15, 8]) {
+          bevel(x, -13, 8, 7, "#d93742");
+          r(x + 1, -12, 6, 2, "#fa6953");
+        }
+        r(-10, -14, 20, 1, "#ffb56f");
+        for (let a = 0; a < 7; a++) r(-16 - (a % 2), -8 + a * 2, 3, 2, ink);
+        r(-14, 4, 5, 2, ink);
+      });
+    }
+    function cat(t) {
+      at(256, 183, () => {
+        r(-15, -2 + t, 8, 4, shade);
+        r(-16, -5 + t, 4, 6, shade);
+        r(-15, -4 + t, 2, 4, "#ffb742");
+        r(-15, -1 + t, 7, 2, "#ef983c");
+        bevel(-9, -6, 19, 11, "#f5a438");
+        bevel(-8, 1, 14, 6, "#fff2c3");
+        sprite(
+          -6,
+          -14,
+          [
+            "##.......##",
+            "#o#.....#o#",
+            "#po#####op#",
+            "#ooobobooo#",
+            "#ooobobooo#",
+            "#ooooooooo#",
+            "#okoooooko#",
+            "#oowwkwwwo#",
+            ".#wwwwwww#.",
+            "..#######..",
+          ],
+          {
+            "#": ink,
+            b: "#c46a37",
+            o: "#ffb646",
+            p: "#ff9982",
+            k: ink,
+            w: "#fff6d4",
+          },
+        );
+        r(-5, 3, 3, 3, "#fff7ce");
+        r(1, 3, 3, 3, "#fff7ce");
+      });
+    }
+    let ring = -1,
+      active = [],
+      sound = false,
+      hover = -1;
+    let spots = pos.map(([x, y], i) => {
+      let el = document.createElement("button");
+      el.className = "spot";
+      el.style.cssText =
+        "left:" +
+        x / 5.12 +
+        "%;top:" +
+        (y - 55) / 3 +
+        "%;--tag:" +
+        groups[i >> 1][2];
+      el.innerHTML =
+        '<span class="bubble"></span><span class="name">' +
+        people[i][0] +
+        " <i>" +
+        ["产品", "需求", "架构", "开发", "测试", "审查", "总管", "运维"][i] +
+        "</i></span>";
+      el.onclick = () => computer(i);
+      el.onmouseenter = () => (hover = i);
+      el.onmouseleave = () => (hover = -1);
+      $("scene").append(el);
+      return el;
+    });
+    groups.forEach(([name, color], i) => {
+      let el = document.createElement("div");
+      el.className = "plaque";
+      el.style.cssText =
+        "left:" +
+        (i % 2 ? 392 : 120) / 5.12 +
+        "%;top:" +
+        (i < 2 ? 47 : 165) / 3 +
+        "%;--g:" +
+        color;
+      el.textContent = name;
+      $("scene").append(el);
+    });
+    function bubble(i, txt, color) {
+      spots[i].firstChild.innerHTML =
+        '<span class="dot" style="--c:' + color + '"></span>' + txt;
+    }
+    function draw() {
+      c = $("map").getContext("2d");
+      c.drawImage(bg, 0, 0);
+      let t = tick++;
+      telephone(ring >= 0 ? (t % 2) * 2 : 0);
+      cat(Math.floor(t / 5) % 2);
+      pos.forEach(([x, y], i) =>
+        at(x, y, () => {
+          let call = ring >= 0 && (i === ring || i === 6);
+          at(5, -16, () =>
+            person(
+              i,
+              active[i]
+                ? (t + i) % 4 < 2
+                  ? 1
+                  : 0
+                : Math.floor((t + i) / 7) % 2,
+              (t + 5 * i) % 31 === 0,
+              call,
+            ),
+          );
+          pc(i, active[i] ? t : 4);
+          if (call || hover === i) {
+            let color = call ? "#fff661" : "#fffeca";
+            for (let x of [-38, -9]) {
+              r(x, -24, 3, 2, color);
+              r(x, -26, 2, 2, color);
+            }
+            r(-23, -28, 2, 4, color);
+          }
+          if (!(i % 2)) {
+            for (let j = 0; j < 2; j++)
+              r(29 + 3 * j, -12 - ((t + j * 2) % 7), 1, 3, "#fff7d4bb");
+          }
+        }),
+      );
+      if (ring >= 0) {
+        let [x, y] = pos[ring];
+        c.strokeStyle = "#61273c";
+        c.lineWidth = 2;
+        c.setLineDash([4, 4]);
+        c.lineDashOffset = -t * 2;
+        c.beginPath();
+        c.moveTo(298, 224);
+        c.lineTo(279, 224);
+        c.lineTo(279, 103);
+        c.lineTo(273, 103);
+        c.moveTo(x > 256 ? 273 : 239, 103);
+        c.lineTo(x > 256 ? 279 : 233, 103);
+        c.lineTo(x > 256 ? 279 : 233, y - 23);
+        c.lineTo(x + (x > 256 ? -41 : 41), y - 23);
+        c.stroke();
+        c.lineWidth = 1;
+        c.strokeStyle = "#fff178";
+        c.stroke();
+        c.setLineDash([]);
+        for (let a of [-1, 1])
+          for (let k = 0; k < 3; k++)
+            r(255 + a * (18 + k * 2), 84 - (t % 3) + k * 3, 3, 2, "#fff8a2");
+      }
+    }
+    function say(i, msg) {
+      let prev = c;
+      c = $("portrait").getContext("2d");
+      r(0, 0, 34, 34, groups[i >> 1][2]);
+      at(16, 18, () => person(i, 0, false, false));
+      c = prev;
+      $("who").innerHTML =
+        people[i][0] +
+        " · " +
+        people[i][1] +
+        '　<span class="muted">模拟办公</span>';
+      $("say").textContent = msg;
+      $("say").title = msg;
+    }
+    function clock() {
+      $("time").textContent = new Date().toTimeString().slice(0, 5);
+    }
+    clock();
+    setInterval(clock, 10000);
+    setInterval(() => {
+      if (!document.hidden) draw();
+    }, 140);
+    const stages = [
+        "待认领",
+        "拆解需求",
+        "设计方案",
+        "正在编码",
+        "审查代码",
+        "回归测试",
+        "构建检查",
+        "待你验收",
+        "已交付",
+      ],
+      owners = [0, 1, 2, 3, 5, 4, 7, 0, 0],
+      palette = [
+        "#f2a33d",
+        "#e78a40",
+        "#38b68d",
+        "#439dea",
+        "#a172cd",
+        "#2eb18e",
+        "#299ebc",
+        "#db785d",
+        "#31a760",
+      ];
+    const verbs = [
+      "需求已确认，工单贴上墙了。",
+      "已整理用户目标和异常分支。",
+      "接口边界与开发范围已明确。",
+      "实现及单元测试已提交审查。",
+      "代码审查通过，交给测试组。",
+      "验收场景与回归检查通过。",
+      "交付包和回滚方案已准备。",
+      "用户验收通过。",
+    ];
+    const tasks = [
+      "在工单墙等待总管派单。",
+      "补齐前置条件、异常分支和可验证的结果。",
+      "划分界面、数据和接口职责，定义错误响应。",
+      "编写失败测试，实现功能并发起合并请求。",
+      "对照验收条件检查代码差异、权限和异常路径。",
+      "验证正常场景、边界输入和已有功能。",
+      "准备交付包，核对构建结果与回滚清单。",
+      "将工单交给你确认，可通过或退回开发。",
+      "交付完成，工单已归档。",
+    ];
+    const clockText = () => new Date().toTimeString().slice(0, 5);
+    function seedData() {
+      let jobs = [
+        [
+          "导出周报为 PDF",
+          "可下载含日期及中文标题的周报，空数据时给出提示。",
+          0,
+        ],
+        ["工作台夜间主题", "切换后刷新页面，主题保持不变。", 1],
+        ["批量导入文档", "无效文件单独报错，不影响其他文件导入。", 2],
+        ["知识库关键词高亮", "匹配词高亮，清空搜索后恢复原文。", 3],
+        ["登录状态续期", "令牌过期时引导重新登录，保留草稿。", 4],
+        ["移动端消息提醒", "相同通知在一次会话中只出现一次。", 5],
+        ["历史记录一键归档", "可按日期找回已归档的记录。", 6],
+        ["文档拖拽上传", "拖入文件后显示进度，失败时可以重试。", 7],
+        ["首页快捷入口", "点击入口打开最近的项目。", 8],
+      ].map(([name, accept, s], j) => ({
+        id: 128 - j,
+        name,
+        accept,
+        s,
+        notes: [],
+        events: Array.from({ length: s + 1 }, (_, k) => ({
+          at: "09:" + String(10 + k * 4 + j).padStart(2, "0"),
+          text:
+            k === 0
+              ? "小葵贴出工单"
+              : people[owners[k - 1]][0] + " · " + verbs[k - 1],
+        })),
+      }));
+      return {
+        jobs,
+        calls: jobs
+          .slice(1, 7)
+          .map((a, i) => ({
+            id: a.id,
+            to: owners[a.s],
+            at: "09:" + String(52 - i * 4),
+            text: stages[a.s] + " · " + a.name,
+          })),
+        auto: true,
+        focus: 125,
+      };
+    }
+    let db,
+      storageOK = true;
+    const key = "workshop-v1";
+    try {
+      db = JSON.parse(localStorage.getItem(key));
+    } catch {
+      storageOK = false;
+    }
+    if (!db) db = seedData();
+    function save() {
+      try {
+        localStorage.setItem(key, JSON.stringify(db));
+      } catch {
+        storageOK = false;
+      }
+    }
+    const job = (id) => db.jobs.find((j) => j.id === Number(id)),
+      esc = (t) =>
+        String(t).replace(
+          /[&<>"']/g,
+          (a) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[a],
+        );
+    let focusJobs = [],
+      toastTimer,
+      flow = null,
+      callTimer,
+      runTimer,
+      paused = false,
+      ringJob = null,
+      filter = "open",
+      audioCtx;
+    function flash(t) {
+      $("notice").hidden = false;
+      $("notice").textContent = t;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => ($("notice").hidden = true), 2900);
+    }
+    function beep(double = false) {
+      if (!sound) return;
+      try {
+        audioCtx ??= new AudioContext();
+        audioCtx.resume();
+        (double ? [550, 760, 550, 760] : [740]).forEach((f, i) => {
+          let o = audioCtx.createOscillator(),
+            g = audioCtx.createGain(),
+            a = audioCtx.currentTime + i * 0.12;
+          o.type = "square";
+          o.frequency.value = f;
+          g.gain.setValueAtTime(0.026, a);
+          g.gain.exponentialRampToValueAtTime(0.001, a + 0.1);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(a);
+          o.stop(a + 0.12);
+        });
+      } catch {}
+    }
+    function speaker() {
+      $("audio").innerHTML = icon(sound ? "on" : "off");
+      $("audio").title = sound ? "关闭音效" : "打开音效";
+    }
+    speaker();
+    $("audio").onclick = () => {
+      sound = !sound;
+      speaker();
+      beep();
+      flash(sound ? "音效已开启" : "已静音");
+    };
+    function update() {
+      $("cnt").textContent = db.jobs.filter((j) => j.s < 8).length;
+      for (let i = 0; i < 8; i++) {
+        let arr = db.jobs.filter(
+          (j) => j.s < 8 && (i === 6 || owners[j.s] === i),
+        );
+        let a = (focusJobs[i] = arr.find((j) => j.id === db.focus) || arr[0]);
+        let on = ring >= 0 && (ring === i || i === 6);
+        spots[i].classList.toggle("calling", on);
+        active[i] = !!a && a.s !== 7;
+        let txt = on
+          ? i === 6
+            ? "正在拨号"
+            : "接听电话"
+          : i === 6
+            ? paused
+              ? "调度暂停"
+              : flow
+                ? "跟进 #" + flow.id
+                : "任务调度"
+            : !a
+              ? "空闲待命"
+              : i === 0 && a.s === 0
+                ? "需求沟通"
+                : stages[a.s];
+        bubble(
+          i,
+          txt,
+          on ? "#f75e41" : i === 6 ? "#6ed398" : a ? palette[a.s] : "#9baab2",
+        );
+        spots[i].setAttribute(
+          "aria-label",
+          people[i][0] + " " + people[i][1] + " " + txt + "，查看电脑",
+        );
+      }
+      $("dispatch").innerHTML =
+        icon("tel") +
+        (ring >= 0
+          ? "通话中"
+          : flow
+            ? paused
+              ? "继续流转"
+              : "暂停流转"
+            : "电话派单");
+      draw();
+    }
+    const modal = $("pop"),
+      panel = $("panel");
+    let view = "";
+    function show(title, html, k = "") {
+      view = k;
+      $("title").textContent = title;
+      panel.innerHTML = html;
+      if (!modal.open) modal.showModal();
+      modal.scrollTop = 0;
+    }
+    function shut() {
+      modal.close();
+      view = "";
+    }
+    $("close").onclick = shut;
+    modal.oncancel = () => (view = "");
+    modal.onclick = (e) => {
+      if (e.target === modal) {
+        let b = modal.getBoundingClientRect();
+        if (
+          e.clientX < b.left ||
+          e.clientX > b.right ||
+          e.clientY < b.top ||
+          e.clientY > b.bottom
+        )
+          shut();
+      }
+    };
+    function btn(label, fn, style = "plain") {
+      return (
+        '<button type="button" class="action ' +
+        style +
+        '" onclick="' +
+        fn +
+        '">' +
+        label +
+        "</button>"
+      );
+    }
+    function ticket(j) {
+      return (
+        '<button class="box ticket" onclick="detail(' +
+        j.id +
+        ')"><span class="pill">' +
+        stages[j.s] +
+        "</span> #" +
+        j.id +
+        "　" +
+        esc(j.name) +
+        '<div class="sub" style="margin-top:6px">' +
+        (j.s === 8
+          ? "已归档"
+          : j.s === 7
+            ? "等你确认"
+            : people[owners[j.s]][0] + " · " + people[owners[j.s]][1]) +
+        (flow === j ? (paused ? "　已暂停" : "　流转中") : "") +
+        "</div></button>"
+      );
+    }
+    function wall(f = "open") {
+      filter = f;
+      let tab = [
+        ["open", "进行中"],
+        ["wait", "待认领"],
+        ["accept", "待验收"],
+        ["done", "已交付"],
+      ];
+      let list = db.jobs.filter((j) =>
+        f === "open"
+          ? j.s < 8
+          : f === "done"
+            ? j.s === 8
+            : f === "wait"
+              ? j.s === 0
+              : j.s === 7,
+      );
+      show(
+        "工单墙 · 便签簿",
+        '<div class="sub">每张便签对应一条 Issue。当前为本地模拟，不会写入远程仓库。</div><div class="row">' +
+          tab
+            .map(([a, b]) =>
+              btn(b, "wall('" + a + "')", a === f ? "selected" : "plain"),
+            )
+            .join("") +
+          "</div><br>" +
+          (list.map(ticket).join("") || "<p>这里暂时没有工单。</p>") +
+          '<div class="row">' +
+          btn("＋ 提需求", "requestForm()", "mint") +
+          btn("电话派单", "choose()", "") +
+          "</div>",
+        "wall",
+      );
+    }
+    $("wall").onclick = $("board").onclick = () => wall();
+    function trail(j) {
+      return j.events
+        .slice()
+        .reverse()
+        .map(
+          (e) =>
+            '<div class="box"><span class="sub">' +
+            esc(e.at) +
+            "</span>　" +
+            esc(e.text) +
+            "</div>",
+        )
+        .join("");
+    }
+    function detail(id) {
+      let j = job(id),
+        s = j.s,
+        busy = ring >= 0 || (flow && flow !== j);
+      let actions =
+        s === 8
+          ? ""
+          : s === 7
+            ? btn("验收通过", "finish(" + id + ")", "mint") +
+              btn("退回开发", "back(" + id + ")")
+            : busy
+              ? btn("查看当前派单", "choose()")
+              : flow === j
+                ? btn(
+                    paused ? "继续流转" : "暂停流转",
+                    "toggleFlow()",
+                    "mint",
+                  ) + btn("切换工单", "stopFlow();choose()")
+                : btn(
+                    s === 0 ? "电话派单" : "交接下一站",
+                    "choose(" + id + ")",
+                    "mint",
+                  );
+      show(
+        "#" + j.id + " · " + stages[s],
+        "<h3>" +
+          esc(j.name) +
+          '</h3><div class="box">验收标准<p>' +
+          esc(j.accept) +
+          "</p></div><b>" +
+          people[owners[s]][0] +
+          " · " +
+          people[owners[s]][1] +
+          "</b><p>" +
+          tasks[s] +
+          '</p><div class="row">' +
+          actions +
+          btn("工单墙", "wall()") +
+          "</div><h3>交接记录</h3>" +
+          trail(j),
+        "job" + id,
+      );
+    }
+    function addEvent(j, text) {
+      j.events.push({ at: clockText(), text });
+    }
+    function finish(id) {
+      let j = job(id);
+      if (j.s !== 7) return;
+      j.s = 8;
+      addEvent(j, "你通过了验收，工单已归档。");
+      save();
+      update();
+      shut();
+      say(0, "#" + id + " 验收通过，已放入「已交付」。");
+      flash("已交付 · #" + id);
+      beep();
+    }
+    function back(id) {
+      show(
+        "退回开发 · #" + id,
+        '<form id="reject"><label>还需要调整什么？</label><textarea required maxlength="300" id="why" placeholder="请写下未满足的验收条件"></textarea><div class="row"><button class="action">确认退回</button></div></form>',
+      );
+      $("reject").onsubmit = (e) => {
+        e.preventDefault();
+        let j = job(id),
+          v = $("why").value.trim();
+        if (!v || j.s !== 7) return;
+        j.s = 3;
+        j.notes.push(v);
+        db.focus = id;
+        addEvent(j, "退回阿蓝 · " + v);
+        save();
+        update();
+        detail(id);
+        say(3, "收到 #" + id + " 的修改意见，已重新打开。");
+      };
+    }
+    function computer(i) {
+      let p = people[i],
+        a = ring === i || (ring >= 0 && i === 6) ? ringJob : focusJobs[i],
+        jobs = db.jobs.filter((j) => j.s < 8 && (i === 6 || owners[j.s] === i));
+      let ctx = a
+        ? "工单 #" +
+          a.id +
+          "　" +
+          esc(a.name) +
+          "\n\n验收条件\n" +
+          esc(a.accept) +
+          "\n\n当前工作\n" +
+          (i === 6
+            ? "协调各组交接，跟踪工单直至验收。"
+            : tasks[ring === i ? a.s + 1 : a.s]) +
+          (a.notes.length ? "\n\n修订意见\n" + esc(a.notes.at(-1)) : "") +
+          "\n\n最近交接\n" +
+          a.events
+            .slice(-3)
+            .map((e) => esc(e.at + "  " + e.text))
+            .join("\n")
+        : "目前没有工单，等待调度。";
+      show(
+        p[0] + " 的电脑 · " + p[1],
+        '<span class="pill">' +
+          p[2] +
+          "</span> " +
+          spots[i].firstChild.textContent +
+          "<p>" +
+          p[6] +
+          '</p><div class="terminal">' +
+          ctx +
+          '</div><div class="row">' +
+          (i < 2 ? btn("和产品组对接", "requestForm()", "mint") : "") +
+          (i === 6 ? btn("电话派单", "choose()", "mint") : "") +
+          (a ? btn("查看 #" + a.id, "detail(" + a.id + ")") : "") +
+          btn("工单墙", "wall()") +
+          "</div>" +
+          (jobs.length > 1
+            ? "<h3>工单队列</h3>" +
+              jobs
+                .filter((j) => j !== a)
+                .map(ticket)
+                .join("")
+            : "") +
+          '<p class="sub">电脑展示模拟任务资料、工作状态和交接记录。</p>',
+        "pc" + i,
+      );
+    }
+    let draft = { name: "", accept: "" };
+    function requestForm() {
+      show(
+        "产品组 · 小葵",
+        '<div class="box callLine">你好！告诉我想做什么功能，以及怎样才算做好。我会把它整理成工单。</div><form id="idea"><label for="ideaName">需求标题</label><input id="ideaName" required maxlength="70" placeholder="例如，给文档加上收藏星标" value="' +
+          esc(draft.name) +
+          '"><label for="accept">你希望看到什么结果？</label><textarea id="accept" required maxlength="480" placeholder="例如，点击星标后加入收藏，再点一次取消。刷新后保留。">' +
+          esc(draft.accept) +
+          '</textarea><div class="row"><button class="action mint">整理工单</button>' +
+          btn("填入示例", "example()") +
+          "</div></form>",
+      );
+      $("idea").onsubmit = (e) => {
+        e.preventDefault();
+        draft = {
+          name: $("ideaName").value.trim(),
+          accept: $("accept").value.trim(),
+        };
+        if (!draft.name || !draft.accept) return;
+        show(
+          "小葵 · 请确认工单",
+          "<h3>" +
+            esc(draft.name) +
+            '</h3><div class="box">验收标准<p>' +
+            esc(draft.accept) +
+            '</p></div><p>确认后贴到本地工单墙，由总管电话通知需求分析师，研发组再认领。</p><div class="row">' +
+            btn("贴到工单墙", "postJob()", "mint") +
+            btn("修改", "requestForm()") +
+            "</div>",
+        );
+      };
+    }
+    function example() {
+      $("ideaName").value = "给文档加上收藏星标";
+      $("accept").value =
+        "点击星标加入收藏，再点一次取消。刷新后保留收藏状态。";
+    }
+    function postJob() {
+      let j = { ...draft, id: db.jobs[0].id + 1, s: 0, events: [], notes: [] };
+      addEvent(j, "你确认了需求，小葵贴出工单。");
+      draft = { name: "", accept: "" };
+      db.jobs.unshift(j);
+      db.focus = j.id;
+      save();
+      update();
+      beep();
+      say(0, "#" + j.id + " 已贴上墙，可以让大麦打电话派单啦。");
+      detail(j.id);
+    }
+    $("request").onclick = requestForm;
+    function choose(id) {
+      if (ring >= 0) {
+        show(
+          "调度台 · 通话中",
+          "<p>大麦正在呼叫" +
+            people[ring][0] +
+            "，交接 #" +
+            ringJob.id +
+            "。</p>" +
+            btn("返回办公室", "shut()"),
+          "job" + ringJob.id,
+        );
+        return;
+      }
+      if (flow) {
+        show(
+          "调度台 · #" + flow.id,
+          ticket(flow) +
+            '<div class="row">' +
+            btn(paused ? "继续流转" : "暂停流转", "toggleFlow()", "mint") +
+            btn("切换工单", "stopFlow();choose()") +
+            "</div>",
+        );
+        return;
+      }
+      let jobs = db.jobs.filter((j) => j.s < 7);
+      if (!jobs.length) {
+        show(
+          "调度台",
+          "<p>所有工单都已进入验收或已交付。</p>" +
+            btn("查看验收", "wall('accept')"),
+        );
+        return;
+      }
+      let options = jobs
+        .map(
+          (j) =>
+            '<option value="' +
+            j.id +
+            '" ' +
+            (id === j.id ? "selected" : "") +
+            ">#" +
+            j.id +
+            " " +
+            esc(j.name) +
+            "</option>",
+        )
+        .join("");
+      show(
+        "大麦 · 电话派单",
+        '<label for="dispatchId">选择工单</label><select id="dispatchId">' +
+          options +
+          '</select><div id="route" class="box callLine"></div><label style="font-size:15px"><input style="width:auto;display:inline" type="checkbox" id="auto" ' +
+          (db.auto ? "checked" : "") +
+          '> 自动电话交接，直到等我验收</label><p class="sub">关掉自动交接，单次电话只推进一个环节。模拟流转不执行真实开发或部署。</p><div class="row">' +
+          btn("拨打电话", "startCall()", "mint") +
+          btn("取消", "shut()") +
+          "</div>",
+        "choose",
+      );
+      let sel = $("dispatchId");
+      sel.onchange = () => {
+        let j = job(sel.value),
+          p = people[owners[j.s + 1]];
+        $("route").innerHTML =
+          "<b>大麦　☎　" +
+          p[0] +
+          " · " +
+          p[1] +
+          "</b><p>" +
+          stages[j.s] +
+          "　›　" +
+          stages[j.s + 1] +
+          "</p>" +
+          tasks[j.s + 1];
+      };
+      sel.onchange();
+    }
+    function startCall() {
+      let j = job($("dispatchId").value);
+      if (flow || j.s > 6) return;
+      db.auto = $("auto").checked;
+      shut();
+      flow = j;
+      phone(j);
+    }
+    function stopFlow() {
+      clearTimeout(runTimer);
+      paused = false;
+      flow = null;
+      update();
+    }
+    function toggleFlow() {
+      if (!flow || ring >= 0) return;
+      shut();
+      paused = !paused;
+      clearTimeout(runTimer);
+      if (!paused) phone(flow);
+      else {
+        say(6, "已暂停 #" + flow.id + "，工单仍保留在当前工位。");
+        update();
+      }
+    }
+    function focusSeat(i) {
+      let v = $("viewport");
+      v.scrollTo({
+        left: (pos[i][0] / 512) * $("scene").clientWidth - v.clientWidth / 2,
+        behavior: "smooth",
+      });
+    }
+    function phone(j) {
+      if (!j || j.s > 6) return;
+      let n = j.s + 1,
+        i = owners[n],
+        p = people[i];
+      ring = i;
+      ringJob = j;
+      db.focus = j.id;
+      update();
+      beep(true);
+      focusSeat(i);
+      let msg =
+        "呼叫" +
+        p[0] +
+        "，请" +
+        (n === 3 ? "认领开发工单" : n === 7 ? "通知老板验收" : "接手") +
+        " #" +
+        j.id +
+        "「" +
+        j.name +
+        "」";
+      say(6, msg);
+      flash("☎　大麦  · · ·  " + p[0] + "　#" + j.id);
+      callTimer = setTimeout(() => {
+        ring = -1;
+        ringJob = null;
+        let prev = owners[j.s];
+        addEvent(j, people[prev][0] + " · " + verbs[j.s]);
+        j.s = n;
+        addEvent(
+          j,
+          p[0] + (n === 3 ? "认领开发任务" : "接单") + " · " + stages[n],
+        );
+        db.calls.unshift({ to: i, at: clockText(), id: j.id, text: msg });
+        say(
+          i,
+          n === 7
+            ? "#" + j.id + " 已完成模拟交付检查，请点工单验收。"
+            : "收到 #" + j.id + "！" + tasks[n],
+        );
+        beep();
+        save();
+        if (n === 7 || !db.auto) {
+          stopFlow();
+          if (n === 7) flash("工单 #" + j.id + " 等你验收");
+        } else {
+          update();
+          runTimer = setTimeout(() => phone(j), 2400);
+        }
+        if (view.startsWith("job")) detail(+view.slice(3));
+        else if (view === "wall") wall(filter);
+        else if (view.startsWith("pc")) computer(+view.slice(2));
+        else if (view === "calls") calls();
+      }, 2000);
+    }
+    $("dispatch").onclick = () => (flow && ring < 0 ? toggleFlow() : choose());
+    $("dial").onclick = () => choose();
+    function calls() {
+      show(
+        "通话簿 · 总管大麦",
+        '<p class="sub">点击记录查看对应的工单和交接历史。</p>' +
+          db.calls
+            .map(
+              (a) =>
+                '<button class="ticket box" onclick="detail(' +
+                a.id +
+                ')"><span class="pill">' +
+                esc(a.at) +
+                "</span> 大麦　☎　" +
+                people[a.to][0] +
+                "　#" +
+                a.id +
+                '<div class="sub">' +
+                esc(a.text) +
+                "</div></button>",
+            )
+            .join(""),
+        "calls",
+      );
+    }
+    $("calls").onclick = calls;
+    $("home").onclick = () => {
+      $("viewport").scrollTo({
+        left: ($("scene").clientWidth - $("viewport").clientWidth) / 2,
+        behavior: "smooth",
+      });
+      flash("点击电脑看上下文，点击红电话派单");
+    };
+    $("cat").onclick = () => {
+      flash("工坊猫 · 年糕　「喵～该休息一下了！」");
+      beep();
+    };
+    $("config").onclick = () =>
+      show(
+        "工坊设置",
+        '<p>演示模式 · 8 人在线</p><p>工单、电话和角色行为均为本地模拟，不连接真实 GitHub 或 AI 服务。</p><div class="box">' +
+          (storageOK
+            ? "进度保存在当前浏览器，重新打开后可继续派单。"
+            : "当前浏览器未允许存储，关闭后将丢失进度。") +
+          '</div><div class="row">' +
+          btn(sound ? "关闭音效" : "打开音效", "$('audio').click();shut()") +
+          btn("重置演示", "askReset()") +
+          "</div>",
+      );
+    function askReset() {
+      show(
+        "重置演示",
+        '<p>清除这个浏览器里的全部自建工单和通话记录，恢复初始场景？</p><div class="row">' +
+          btn("确认重置", "reset()", "") +
+          btn("取消", "shut()") +
+          "</div>",
+      );
+    }
+    function reset() {
+      clearTimeout(callTimer);
+      clearTimeout(runTimer);
+      flow = ringJob = null;
+      ring = -1;
+      paused = false;
+      db = seedData();
+      save();
+      shut();
+      update();
+      welcome();
+    }
+    document.querySelectorAll(".jump button").forEach(
+      (button, n) =>
+        (button.onclick = () => {
+          document
+            .querySelectorAll(".jump button")
+            .forEach((b) => b.classList.toggle("chosen", b === button));
+          if (n === 2) {
+            $("home").click();
+            return;
+          }
+          let i = [0, 2, 0, 4, 6][n],
+            v = $("viewport");
+          v.scrollTo({
+            left:
+              ((i % 4 === 0 ? 120 : 392) / 512) * $("scene").clientWidth -
+              v.clientWidth / 2,
+            behavior: "smooth",
+          });
+          for (let b of spots.slice(i, i + 2))
+            b.querySelector(".bubble").animate(
+              [{ background: "#ffe76b" }, { background: "#fffae6" }],
+              { duration: 1300 },
+            );
+        }),
+    );
+    function welcome() {
+      say(6, "点电脑查看工作上下文，或找小葵聊聊你的新需求。");
+    }
+    $("feed").style.cursor = "pointer";
+    $("feed").onclick = () => detail(db.focus);
+    update();
+    welcome();
+    $("viewport").scrollLeft =
+      ($("scene").clientWidth - $("viewport").clientWidth) / 2;
+  </script>
+</html>
