@@ -5177,7 +5177,10 @@ if (typeof module !== "undefined") module.exports = Feedback;
         pvBound = true;
         document.addEventListener("visibilitychange", pvSync);
         window.addEventListener("resize", pvSync);
-        modal.addEventListener("close", pvRelease);
+        // close 事件异步到达。若已打开新面板，旧面板的清理不能拆掉新预览。
+        modal.addEventListener("close", () => {
+          if (!modal.open) pvRelease();
+        });
         if (calm.addEventListener) calm.addEventListener("change", pvSync);
       }
       pvBuild();
