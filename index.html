@@ -370,6 +370,50 @@
       max-height: 90dvh;
       max-height: min(90dvh, 820px);
     }
+    #scene .monitorHit {
+      position: absolute; z-index: 1; border: 0; border-radius: 3px;
+      padding: 0; min-width: 0; min-height: 0; background: transparent;
+      box-shadow: none; cursor: pointer; transform: none;
+    }
+    #scene .monitorHit:is(:hover,:focus-visible) {
+      outline: 2px solid #ffda71; outline-offset: 2px;
+      box-shadow: 0 0 0 5px #28213e99; background: #bfffea1c;
+    }
+    #pop:has(.consoleBox) { width: min(640px,96vw); }
+    #panel .consoleBox {
+      color: #dde9ff; background: #202337; border: 4px solid #36374d;
+      box-shadow: 0 0 0 2px #1c182a; border-radius: 7px; overflow: hidden;
+      font: 15px/1.55 system-ui,sans-serif; overflow-wrap: anywhere;
+    }
+    .consoleBar,.consoleActions,.consoleInfo { display:flex; align-items:center; gap:9px; flex-wrap:wrap }
+    .consoleBar { padding:10px; background:#353c56; }
+    #panel .consoleBar .badge { width:44px; height:44px; border-radius:4px; margin:0; background:var(--team); }
+    .consoleBar strong { color:#fff4cc; }
+    #panel .consoleBar small { display:block; color:#ccdaef; }
+    .consoleLamp { margin-left:auto; font-size:13px; color:#ffe194; }
+    .consoleBox[data-online] .consoleLamp { color:#8bffcc; }
+    .consoleLog { background:#161b2c; height:clamp(146px,32dvh,360px); overflow:auto; padding:12px; }
+    .consoleLog article { white-space:pre-wrap; margin-bottom:14px; }
+    .consoleLog b { color:#86efc5; display:block; margin-bottom:2px; font-size:13px }
+    .consoleLog .operator b { color:#ffcc83; }
+    .consoleInfo { padding:7px 12px; background:#2a324b; color:#c8d7f1; font-size:13px; }
+    .consoleForm { padding:10px; }
+    #panel .consoleForm textarea {
+      display:block; width:100%; min-height:65px; height:74px; padding:9px;
+      font-size:16px; background:#fff7df; color:#232636; border:2px solid #7d81a1; border-radius:5px;
+    }
+    .consoleActions { margin-top:9px; }
+    #panel .consoleActions button { padding:7px 11px; font-size:14px; }
+    #panel .consoleActions button:last-child { margin-left:auto; }
+    #panel .consoleActions button:disabled { opacity:.7; color:#272238; background:#aeb8c9; }
+    .consoleBar div { min-width:0; flex:1 1 120px; }
+    .consoleReceipt { color:#ffe39b; font-size:13px; }
+    .consoleReceipt:not(:empty) { margin-top:7px; }
+    @media(max-width:480px) {
+      #pop:has(.consoleBox) #panel { padding:10px; }
+      .consoleBar .consoleLamp { margin-left:0; }
+      .consoleBar { gap:5px; }
+    }
     dialog::backdrop {
       background: #13152698;
     }
@@ -2439,9 +2483,111 @@ if (typeof module !== "undefined") module.exports = Feedback;
       r(35, -4, 2, 2, "#75d6ff");
     }
 
-    // 这两座开发工位按办公室实际 2x 网格绘制。坐标相对座位中心，
-    // 一格对应一个画布像素。静态房间与角色册的家具缓存只有 1x。
-    // 工位按办公室的实际像素绘制。桌面道具均在整格人物后面，只有屏幕在前。
+    // 以 80 像素原生姿势量取袖口、前臂和纸张伸过桌后沿的范围。
+    // 每段为 [左, 右, 最下行(不含)]，顺序同 MOODS。桌沿始终挡住腰和垂发。
+    // 空数组表示两手举起，仍保留相同的桌面高度。
+    const reach = [
+      // MiniMax：接待、手卡、场记板和话筒。
+      [[[12,29,68],[58,72,72]], [[17,33,72],[52,68,72]], [[13,37,73],[42,74,75]],
+       [[22,37,72],[55,70,73]], [[14,38,74],[50,70,73]], [[10,31,71],[52,71,71]],
+       [[22,60,71]], [[16,36,73],[39,70,77]], [[54,71,71]]],
+      // Claude：保留手肘外侧的褶边，手账落在皮垫上。
+      [[[15,34,77],[41,67,77]], [[10,64,77]], [[6,68,78]], [[8,27,77],[44,66,77]],
+       [[9,27,77],[26,66,77]], [[11,29,77],[39,66,77]], [[6,66,78]], [[8,68,78]], [[16,62,75]]],
+      // GPT：翅尖留在后面，绘图纸和尺规在前。
+      [[[22,35,71],[44,56,71]], [[19,49,77]], [[6,74,78]], [[14,66,78]],
+       [[7,72,78]], [[24,32,68],[55,63,68]], [[8,55,77]], [[12,57,78]], [[19,57,71]]],
+      // DeepSeek：工作键盘随双手，修复时整把拿起。
+      [[[28,45,77],[53,69,77]], [[23,49,78]], [[10,62,79]], [[14,28,76],[31,55,77]],
+       [[13,30,72],[41,63,75]], [[16,25,74],[50,65,73]], [], [[9,60,78]], [[25,41,73],[45,60,74]]],
+      // Gemini：手柄与放大镜不要被桌沿截断。
+      [[[11,25,73],[29,51,72]], [[17,27,71]], [[15,57,78]], [[15,61,76]],
+       [[14,28,72],[32,57,75]], [], [[20,57,72]], [[22,58,77]], [[14,27,73],[48,61,73]]],
+      // Grok：报纸、红笔和评审稿。
+      [[[11,58,78]], [[15,31,74]], [[12,61,78]], [[13,62,78]], [[30,55,73]],
+       [[13,30,73]], [[20,32,73]], [[12,60,78]], [[18,33,72],[42,64,74]]],
+      // GLM：指尖和键帽一起落桌。
+      [[[15,59,77]], [[16,59,77]], [[3,68,79]], [[10,60,77]], [[24,55,77]],
+       [[12,24,76],[43,58,76]], [[16,58,77]], [[15,61,77]], [[19,53,76]]],
+      // Kimi：便笺、文件和银笛。
+      [[[15,57,78]], [[16,55,78]], [[14,61,78]], [[12,29,77],[46,65,77]],
+       [[30,54,74]], [[44,63,77]], [[10,66,78]], [[15,62,78]], [[14,58,78]]],
+      // Qwen：笔记本、折扇和算盘。
+      [[[21,33,73]], [[14,27,74]], [[10,66,78]], [[13,55,77]], [[11,57,77]],
+       [[16,29,71],[50,63,74]], [[21,44,73]], [[17,53,77]], [[13,28,74]]],
+      // Llama：大袖口放在绒垫上，工作格还要托住电脑底座。
+      [[[4,23,74],[55,74,74]], [[10,33,77],[52,73,76]], [[2,73,78]], [[3,72,77]],
+       [[4,73,77]], [[9,26,73],[55,74,74]], [[6,74,78]], [[5,72,77]], [[54,74,74]]],
+    ];
+
+    function chair(trim) {
+      const edge = "#231f39", seam = "#514f70", fabric = "#393953";
+      // 弧形靠背和包边。两侧软包在肩膀外侧，扶手向前伸到桌板后。
+      for (const [x,y,w,h,color] of [
+        [-26,-61,68,46,edge],[-30,-58,76,43,edge],[-33,-53,82,38,edge],
+        [-25,-59,66,42,"#89869a"],[-29,-57,74,40,"#89869a"],[-31,-52,78,37,seam],
+        [-26,-56,68,41,seam],[-22,-53,60,36,fabric],
+      ]) bevel(x,y,w,h,color,edge);
+      bevel(-15,-62,46,14,"#5c5b77",edge);
+      r(-12,-61,40,1,"#aba7b7");
+      for (const x of [-31,36]) {
+        const side = x < 0 ? x + 2 : x + 8;
+        bevel(x,-52,12,38,"#605e7c",edge);
+        r(side,-49,2,24,"#85829a");
+        r(side,-46,2,10,trim);
+        r(x + 2,-30,8,12,fabric);
+        bevel(x-3,-29,18,14,edge,edge);
+        bevel(x-2,-28,16,8,"#575570",edge);
+        r(x+1,-27,10,2,"#a39cb0");
+        r(x+1,-25,10,1,trim);
+      }
+      // 桌下留出凹进的膝部空间，露出坐垫前缘、升降杆和椅脚。
+      ellipse(7,32,38,6,"#291e3777");
+      for (const x of [-13,24]) {
+        bevel(x,31,8,7,edge,"#211e32");
+        r(x+2,32,4,2,"#676179");
+      }
+      bevel(-14,29,46,6,fabric,edge);
+      r(-11,30,40,1,"#837b91");
+      rect(3,18,12,15,"#49455c",edge);
+      r(5,24,2,7,"#9893a6");
+      bevel(-17,14,52,12,fabric,edge);
+      r(-14,23,46,1,seam);
+    }
+
+    function seatedCell(i, m, x, y) {
+      const spans = reach[i][moodCell(m)];
+      c.save();
+      try {
+        c.scale(0.5,0.5);
+        // 桌垫承接肘部投影，光从左上方来。阴影只落在桌面上。
+        ellipse(8,-13,32,2,"#241C3957");
+        const rim = -14;
+        for (const [l,r,b] of spans) {
+          const bottom = Math.min(y + b, 2);
+          ellipse(x + ((l+r)>>1) + 1, bottom - 1, (r-l)>>1, 3, "#21152e46");
+          ellipse(x + ((l+r)>>1), bottom, Math.max(2,((r-l)>>1)-2), 1, "#24173285");
+        }
+        // 单次采样整个人物。裁掉桌板后面的部分，绝不重画或挪动手臂。
+        c.beginPath();
+        c.rect(x,y,80,rim-y);
+        for (const [l,r,b] of spans) {
+          const h = Math.min(y + b, 2) - rim;
+          if (h < 1) continue;
+          c.rect(x+l,rim,r-l,Math.max(0,h-3));
+          c.rect(x+l+1,rim,r-l-2,Math.max(0,h-1));
+          c.rect(x+l+3,rim,r-l-6,h);
+        }
+        c.clip();
+        c.imageSmoothingEnabled = true;
+        c.imageSmoothingQuality = "high";
+        c.scale(2,2);
+        nativeCell(c,i,m,x/2,y/2,40);
+      } finally {
+        c.restore();
+      }
+    }
+
     const lineInk = "#302940", paper = "#fff3d9", brass = "#f5c16f";
     function bookStack(x, y, covers) {
       ellipse(x + 12, y, 15, 3, "#40223765");
@@ -2651,15 +2797,9 @@ if (typeof module !== "undefined") module.exports = Feedback;
           // 同一视角、光源和桌架。桌垫和桌面反光取自各自的配色。
           ellipse(1, 34, 80, 10, "#502b4342");
           ellipse(0, 33, 74, 6, "#40243d55");
-          bevel(-19, -54, 63, 42, "#514f6c", edge);
-          bevel(-21, -51, 67, 39, "#9893ae", edge);
-          bevel(-19, -49, 63, 36, deep || glm ? "#555776" : mat, "#b7aec9");
-          for (const x of [-18, 38]) {
-            r(x, -44, 5, 23, "#37334e");
-            r(x + 1, -42, 2, 17, "#7d7a99");
-          }
-          rect(-69, 15, 141, 13, "#905451", edge);
-          r(-65, 18, 134, 5, "#613e49");
+          rect(-69, 15, 141, 9, "#573649", edge);
+          r(-65, 18, 134, 5, "#3c2b42");
+          chair(trim);
           for (const x of [-72, 41]) {
             rect(x + 3, 29, 26, 7, "#514257", edge);
             rect(x, 10, 32, 23, "#8b5150", edge);
@@ -2684,7 +2824,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
           bevel(-35, -15, 82, 23, deep ? "#173260" : "#34344d", edge);
           bevel(-34, -14, 80, 21, mat, trim);
           r(-30, 6, 70, 1, "#afb3ca");
-          ellipse(9, -6, 33, 8, "#1b1a35a6");
+          ellipse(9, -10, 33, 5, "#1b1a3554");
           if (awake) {
             r(-33, -13, 23, 10, "#71caff24");
             r(-32, -13, 12, 12, "#96e5ff20");
@@ -3562,6 +3702,14 @@ if (typeof module !== "undefined") module.exports = Feedback;
         el.onmouseenter = () => (hover = i);
         el.onmouseleave = () => (hover = -1);
         $("scene").append(el);
+        monitorButton(i,x,y,i === 3 || i === 6 ? -77 : -83,-44,49,40,"主屏");
+        if (i === 3) monitorButton(i,x,y,-72,-69,42,25,"副屏");
+        if (i === 4 || i === 7) monitorButton(i,x,y,45,i === 7 ? -44 : -37,34,i === 7 ? 22 : 32,"监控屏");
+        if (i === 9) {
+          const laptop = monitorButton(i,x,y,-30,-24,30,26,"笔记本");
+          laptop.hidden = true;
+          el.laptop = laptop;
+        }
         return el;
       });
     groups.forEach(([name, color, tag, x, y]) => {
@@ -3686,6 +3834,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
           if (shown[i] !== m) {
             shown[i] = m;
             spots[i].dataset.mood = m;
+            if (spots[i].laptop) spots[i].laptop.hidden = m !== "work";
           }
           freshSeat[i] = fresh;
           drawWorker(i, m, v, still, m === "talk", hover === i, fresh);
@@ -3734,16 +3883,11 @@ if (typeof module !== "undefined") module.exports = Feedback;
       // 整格直取：脸、身体、手、袖子、道具都来自同一张原生图，不叠任何程序笔画。
       if (sheets[i] && sheets[i].naturalWidth) {
         pose(i, v, m, still, fresh);
-        const keepSmooth = c.imageSmoothingEnabled;
-        c.imageSmoothingEnabled = true;
-        c.imageSmoothingQuality = "high";
-        // 桌上的手账、蓝图和电脑随整格原画绘制。接触桌面的动作固定落点。
-        const x = i === 6 ? -14 : -16;
+        const x = i === 6 ? -28 : -32;
         const resting = m === "work" || (m === "repair" && [1, 2, 5, 7].includes(i))
           || (i === 2 && m === "test");
-        if (resting) nativeCell(c, i, m, x, i === 6 ? -39 : -38, 40);
-        else nativeCell(c, i, m, x + P[3], (i === 3 || i === 6 ? -41 : -40) + P[2] / 2, 40);
-        c.imageSmoothingEnabled = keepSmooth;
+        if (resting) seatedCell(i, m, x, i === 6 ? -78 : -76);
+        else seatedCell(i, m, x + 2 * P[3], (i === 3 || i === 6 ? -82 : -80) + P[2]);
       }
       // 屏幕先回待机一帧再换内容：屏幕不会与人物同帧整屏跳。
       furniture(i, v, m, true, fresh);
@@ -4625,6 +4769,165 @@ if (typeof module !== "undefined") module.exports = Feedback;
         shut();
         flash("已呼叫" + people[a.dev][0] + "，继续修复 #" + a.id);
       };
+    }
+    // 透明按钮与显示器的实际像素边界对齐，和人物按钮平级，触摸、鼠标、键盘均可进入。
+    function monitorButton(i, x, y, dx, dy, w, h, label) {
+      const hit = document.createElement("button");
+      hit.type = "button";
+      hit.className = "monitorHit";
+      hit.dataset.seat = i;
+      hit.setAttribute("aria-label", hit.title = people[i][0] + " · " + label + " · 打开会话");
+      hit.setAttribute("aria-haspopup", "dialog");
+      hit.style.cssText = "left:" + (x * 2 + dx) / 12 + "%;top:" + (y * 2 + dy) / 6.84 +
+        "%;width:" + w / 12 + "%;height:" + h / 6.84 + "%";
+      hit.onclick = () => openMonitor(i);
+      $("scene").append(hit);
+      return hit;
+    }
+    const sampleChats = pos.map(() => []);
+    const monitorDrafts = new Map();
+    function openMonitor(i) {
+      const job = active[i] || all().find(j => j.dev === i && j.s !== 6);
+      const messages = sampleChats[i];
+      const read = () => Promise.resolve({
+        turn: "demo", task: job ? "#" + job.id + " " + job.name : "静态演示",
+        phase: "demo", canSend: true, messages,
+      });
+      const send = async ({ message }) => {
+        messages.push({who:"user",text:message}, {who:"assistant",
+          text:"模拟回执 · " + (job ? "当前在处理 #" + job.id + " " + job.name : "当前待命") +
+            "。真实指令需要在本机工作区发送。"});
+      };
+      monitorWindow(i, read, send, true);
+    }
+    function monitorWindow(i, read, send, demo = false) {
+      const name = people[i][0];
+      show(name + " · 会话屏幕",
+        '<section class="consoleBox"><div class="consoleBar" style="--team:' + groups[zone[i]][2] + '">' +
+        badge(i) + '<div><strong>' + name + ' · ' + roles[i] + '</strong><small id="consoleTask">正在读取工位…</small></div>' +
+        '<span class="consoleLamp" id="consoleLamp"></span></div>' +
+        '<div class="consoleLog" tabindex="0" aria-label="会话记录"></div>' +
+        '<div class="consoleInfo"></div><div class="consoleForm">' +
+        '<textarea maxlength="3500" aria-label="会话消息" placeholder="补充要求或询问进度…"></textarea>' +
+        '<div class="consoleActions"><button id="consoleSeat">工位详情</button>' +
+        '<button id="consoleRefresh">刷新</button><button id="consoleSend" class="mint" disabled>' +
+        (demo ? "模拟发送" : "发到本轮") + '</button></div>' +
+        '<div class="consoleReceipt" role="status"></div></div></section>', "monitor");
+      const box = panel.querySelector(".consoleBox"), log = box.querySelector(".consoleLog"),
+        field = box.querySelector("textarea"), hint = box.querySelector(".consoleInfo"),
+        receipt = box.querySelector(".consoleReceipt"), button = $("consoleSend"),
+        refresh = $("consoleRefresh"), task = $("consoleTask"), lamp = $("consoleLamp");
+      const visible = () => modal.open && box.isConnected;
+      let turn, snapshot, timer, generation = 0, loading = false, posting = false, last = "";
+      const remember = () => {
+        if (!turn) return;
+        const key = i + "/" + turn;
+        if (field.value) monitorDrafts.set(key,field.value);
+        else monitorDrafts.delete(key);
+        if (monitorDrafts.size > 20) monitorDrafts.delete(monitorDrafts.keys().next().value);
+      };
+      const enable = () => {
+        button.disabled = !snapshot?.canSend || posting || !field.value.trim();
+        refresh.disabled = posting || loading;
+      };
+      function render(data) {
+        task.textContent = [data.task, data.agent].filter(Boolean).join(" · ") || "工位 " + (i + 1);
+        const ended = ["done","error","changed"].includes(data.phase);
+        lamp.textContent = demo ? "● 模拟演示" : data.canSend ? "● 本轮运行中" :
+          data.phase === "idle" ? "○ 空闲" : ended ? "○ 本轮结束" : "○ 等待确认";
+        box.toggleAttribute("data-online", !demo && data.canSend);
+        hint.textContent = demo ? "仅在此页面模拟，消息不会发给真实 Agent。" :
+          data.other ? "该工位已有新任务。请重新打开屏幕核对后发送。" :
+          data.unreadable ? "暂时读不到 Orca 会话，正在重试。" :
+          data.canSend ? "直接补充到本轮，可能改变执行结果。Ctrl / ⌘ + Enter 发送。" :
+          data.phase === "idle" ? "暂无运行中的会话，可从工位详情发起咨询。" :
+          ended ? "已停止向本轮发送。请在工位详情核对结果。" :
+          data.phase === "uncertain" ? "原会话需要核对，请查看工位详情。" : "正在等待 Orca 确认本轮可接收消息。";
+        const rows = [...(data.messages || [])], info = data.progress;
+        if (info?.last) rows.push({who:"tool",text:"最近使用 " + info.last + " · 共 " + info.count + " 次"});
+        for (const text of info?.replies || [])
+          if (!rows.some(x => x.who === "assistant" && x.text === text)) rows.push({who:"assistant", text});
+        if (!rows.length) rows.push({who:"notice",text:demo ? "点击下方输入框，试着给 " + name + " 补充一条要求。" : "该工位还没有可显示的消息。"});
+        const next = JSON.stringify(rows);
+        if (last === next) return;
+        const follow = !last || log.scrollHeight - log.clientHeight - log.scrollTop < 36, top = log.scrollTop;
+        last = next;
+        log.replaceChildren(...rows.map(row => {
+          const el = document.createElement("article"), who = document.createElement("b");
+          if (row.who === "user") el.className = "operator";
+          who.textContent = row.who === "user" ? (row.delivery === "accepted" ? "你 · Orca 已接收" :
+            row.delivery ? "你 · 送达未确认" : "你 / 工坊") : row.who === "assistant" ? name : "工坊";
+          el.append(who, document.createTextNode(row.text));
+          return el;
+        }));
+        log.scrollTop = follow ? log.scrollHeight : top;
+      }
+      async function sync() {
+        clearTimeout(timer);
+        if (!visible() || loading || posting) return;
+        if (document.hidden) {
+          timer = setTimeout(sync, 2800);
+          return;
+        }
+        loading = true;
+        enable();
+        try {
+          const version = generation;
+          const result = await read(turn);
+          if (version !== generation) return;
+          if (!visible() || posting) return;
+          if (!turn && result.turn) {
+            turn = result.turn;
+            if (!field.value) field.value = monitorDrafts.get(i + "/" + turn) || "";
+            remember();
+          }
+          snapshot = result;
+          render(result);
+        } catch (e) {
+          snapshot = null;
+          hint.textContent = e.message;
+        } finally {
+          loading = false;
+          enable();
+          if (visible() && !demo && !posting && !["done","error","changed"].includes(snapshot?.phase))
+            timer = setTimeout(sync, snapshot ? 2800 : 4500);
+        }
+      }
+      async function transmit() {
+        if (button.disabled || posting || !visible()) return;
+        posting = true;
+        generation++;
+        clearTimeout(timer);
+        enable();
+        const message = field.value.trim();
+        receipt.textContent = "发送中…";
+        try {
+          await send({ turn, sequence:snapshot.sequence, message });
+          if (field.value.trim() === message) {
+            field.value = "";
+            if (monitorDrafts.get(i + "/" + turn)?.trim() === message) remember();
+          }
+          receipt.textContent = demo ? "模拟完成" : "Orca 已接收，等待本轮回复。";
+        } catch (e) {
+          receipt.textContent = e.message || "发送状态未知，请核对会话。";
+        } finally {
+          posting = false;
+          snapshot = null;
+          enable();
+          if (!loading) sync();
+        }
+      }
+      field.oninput = () => { remember(); enable(); };
+      field.onkeydown = e => {
+        if (!e.isComposing && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          transmit();
+        }
+      };
+      button.onclick = transmit;
+      refresh.onclick = sync;
+      $("consoleSeat").onclick = () => computer(i);
+      sync();
     }
     function computer(i) {
       let a = active[i],
