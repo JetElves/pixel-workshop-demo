@@ -2359,7 +2359,6 @@ if (typeof module !== "undefined") module.exports = Feedback;
       ellipse(300, 317, 20, 8, "#ffdc96");
       ellipse(300, 317, 16, 6, "#e48c60");
     }
-    const whiteDesk = "#fff6da";
     // DeepSeek：鲸鱼放在右手范围以外，通话格的手掌从它上方经过。
     function deskWhale() {
       ellipse(61, 0, 15, 3, "#673d5066");
@@ -2442,20 +2441,219 @@ if (typeof module !== "undefined") module.exports = Feedback;
 
     // 这两座开发工位按办公室实际 2x 网格绘制。坐标相对座位中心，
     // 一格对应一个画布像素。静态房间与角色册的家具缓存只有 1x。
-    function devFurniture(i, t, m, front, fresh) {
-      const deep = i === 3;
+    // 工位按办公室的实际像素绘制。桌面道具均在整格人物后面，只有屏幕在前。
+    const lineInk = "#302940", paper = "#fff3d9", brass = "#f5c16f";
+    function bookStack(x, y, covers) {
+      ellipse(x + 12, y, 15, 3, "#40223765");
+      covers.forEach((cover, j) => {
+        const a = x + j % 2 * 2, b = y - 6 * (j + 1);
+        rect(a, b, 24, 7, cover, lineInk);
+        r(a + 3, b + 2, 20, 3, paper);
+        r(a + 5, b + 4, 17, 1, "#d3ad98");
+        r(a + 15 - j * 4, b + 2, 3, 6, j % 2 ? brass : "#ce5360");
+      });
+    }
+    function hotDrink(x, y, t, tea) {
+      const glaze = tea ? "#dedaff" : "#fff2d2";
+      ellipse(x, y, 12, 3, lineInk);
+      ellipse(x, y - 1, 11, 2, glaze);
+      bevel(x + 4, y - 12, 9, 10, glaze, lineInk);
+      rect(x + 7, y - 10, 4, 6, "#ad8372", lineInk);
+      bevel(x - 8, y - 13, 16, 13, glaze, lineInk);
+      r(x - 7, y - 10, 3, 7, tea ? "#a29cc5" : "#dca781");
+      r(x - 6, y - 5, 12, 2, tea ? "#595d9c" : "#bd6542");
+      ellipse(x, y - 12, 8, 2, lineInk);
+      ellipse(x, y - 12, 7, 1, tea ? "#abbe66" : "#6b3935");
+      r(x - 4, y - 13, 5, 1, paper);
+      for (let j = 0; j < 3; j++) {
+        const h = (Math.floor(t / 3) + 3 * j) % 10;
+        r(x - 2 + (j % 2) * 4 + (h > 5 ? 1 : 0), y - 17 - h, 2, 3, "#fffad7a8");
+      }
+    }
+    function reception(t, m) {
+      // MiniMax 交谈时已经手持话筒，来电由免提座机的指示灯表现。
+      const pink = "#de5579", lit = m === "talk";
+      ellipse(61, 1, 15, 3, "#71344f66");
+      bevel(48, -17, 27, 19, "#f8c4c6", lineInk);
+      bevel(49, -21, 25, 10, pink, lineInk);
+      r(53, -19, 17, 2, "#ffb3b2");
+      r(55, -15, 13, 4, lineInk);
+      r(56, -14, 11, 3, "#f8c4c6");
+      for (let k = 0; k < 9; k++)
+        r(52 + 4 * (k % 3), -9 + 3 * Math.floor(k / 3), 3, 2, "#724360");
+      rect(66, -9, 6, 7, lit ? "#70ffce" : pink, lineInk);
+      if (lit) for (let j = 0; j < 3; j++)
+        r(55 + 5 * j, -26 - ((j + Math.floor(t / 2)) % 3), 2, 4, paper);
+      // 粉色文件夹托住手卡，便签放在屏幕下沿。
+      rect(-29, -13, 61, 19, "#d65675", lineInk);
+      rect(-27, -12, 57, 16, paper, "#ab515e");
+      r(-21, 1, 37, 1, "#d7a196");
+    }
+    function study(t) {
+      bookStack(48, 2, ["#87405a", "#b36b3c", "#654055"]);
+      hotDrink(59, -17, t, false);
+      // 皮革书垫压金边，金笔停在笔槽里，留空中间给原画的手账。
+      rect(-30, -12, 71, 18, "#76404a", brass);
+      r(-19, 3, 34, 2, lineInk);
+      r(-17, 3, 18, 1, brass);
+      r(9, 3, 4, 1, paper);
+    }
+    function drafting() {
+      // 小白板和建筑图纸沿用墙上白板的树形图。
+      ellipse(61, 1, 14, 3, "#49355655");
+      rect(50, -11, 4, 12, "#ac7a5c", lineInk);
+      rect(69, -11, 4, 12, "#ac7a5c", lineInk);
+      bevel(46, -36, 31, 29, "#bd947c", lineInk);
+      rect(48, -34, 27, 24, "#effaff", "#725577");
+      const blue = "#36649a";
+      r(61, -26, 1, 7, blue);
+      r(52, -22, 19, 1, blue);
+      for (const x of [52, 70]) r(x, -22, 1, 4, blue);
+      rect(57, -31, 9, 6, "#90e4ed", blue);
+      for (const x of [50, 59, 68]) rect(x, -19, 6, 6, "#acb6f5", blue);
+      r(62, -10, 9, 2, "#e67380");
+      for (let j = -30; j < 46; j += 6) r(j, -13, 1, 19, "#c4efff56");
+      for (let j = -11; j < 6; j += 5) r(-32, j, 76, 1, "#c4efff56");
+      rect(9, 2, 45, 5, "#ffda87", "#735166");
+      for (let j = 12; j < 53; j += 3) r(j, 3, 1, j % 2 ? 1 : 2, "#9a674b");
+    }
+    function teaTable(t) {
+      bookStack(48, 2, ["#605581", "#8880b8"]);
+      hotDrink(59, -13, t, true);
+      // 线装笔记本，淡紫书签和一排缀金的书钉。
+      rect(-29, -13, 64, 19, "#504881", lineInk);
+      rect(-27, -11, 59, 15, "#e8e1f2", "#b3a3d2");
+      r(18, 1, 4, 6, "#a58ae4");
+      for (let j = -10; j < 5; j += 4) r(-29, j, 6, 1, brass);
+    }
+    function llamaDesk() {
+      // Llama 工作格已带笔记本电脑。让袖口、电脑和魔方都落在绒垫上。
+      ellipse(61, 1, 14, 4, "#79555066");
+      bevel(51, -15, 20, 17, "#fff1d2", lineInk);
+      r(53, -12, 4, 11, "#d9ac8d");
+      r(54, -5, 14, 2, "#88c3ce");
+      rect(49, -17, 24, 6, "#f3c498", lineInk);
+      ellipse(61, -17, 11, 2, "#704953");
+      // 向两侧长开的叶片与中心新芽。
+      for (const [x,y,w,h] of [[60,-27,5,11],[54,-23,7,5],[68,-24,7,5],[57,-19,7,4],[66,-19,7,4]]) {
+        ellipse(x, y, w, h, "#2b5154");
+        ellipse(x, y, w - 1, h - 1, "#62ab77");
+        ellipse(x - 1, y - 1, w - 3, 2, "#b3dd79");
+      }
+      for (let j = -29; j < 43; j += 4) r(j, 4, 2, 1, "#fcf2ce");
+    }
+    function reviewTray() {
+      // Grok 的红签文件盘。
+      ellipse(61, 1, 15, 3, "#130f29a8");
+      for (let j = 0; j < 2; j++) {
+        const y = -8 - 10 * j;
+        rect(48, y - 5, 26, 12, "#54314b", lineInk);
+        rect(50, y - 4, 22, 9, paper, "#a57978");
+        r(52, y - 2, 10, 1, "#9b6570");
+        r(64 - 8 * j, y - 6, 5, 5, "#ed4a5d");
+        rect(47, y + 1, 28, 7, "#804058", lineInk);
+        r(49, y + 2, 24, 1, "#cb6564");
+        r(58, y + 3, 6, 2, brass);
+      }
+      rect(-31, -12, 74, 18, "#462840", "#bd8263");
+      for (const x of [-31,39]) rect(x, 2, 4, 4, brass, "#97596a");
+      r(-14, 3, 30, 2, lineInk);
+      r(-13, 3, 24, 1, "#ff6158");
+      r(11, 3, 4, 1, brass);
+    }
+    function testBench(t, m) {
+      const fail = m === "blocked", active = m !== "idle";
+      const glow = fail ? "#ff627c" : "#92fff5";
+      ellipse(61, 1, 15, 3, "#28275b85");
+      bevel(51, -4, 21, 6, "#7771a0", lineInk);
+      rect(58, -15, 7, 14, "#8982bb", lineInk);
+      bevel(46, -35, 31, 28, "#645989", lineInk);
+      rect(48, -33, 27, 23, "#24264d", "#151431");
+      // 左右两次测试的轨迹。受阻时标出分歧行。
+      for (let j = 0; j < 4; j++) {
+        const y = -30 + j * 5, n = 4 + (j * 2 + Math.floor(t / 4)) % 6;
+        r(50, y, active ? n : 3, 2, active ? "#cf94ff" : "#69658a");
+        r(63, y, active ? (fail && j === 2 ? 3 : n) : 3, 2, active ? glow : "#69658a");
+      }
+      r(60, -31, 1, 19, "#6a5aaa");
+      r(-30, 4, 71, 2, active ? "#bd8aff" : "#7365aa");
+      r(29, 4, 8, 2, active ? glow : "#b3a5e6");
+      sprite(55, -46, [
+        ".....b.....","....bwb....","....bwb....","...pwwwb...",
+        ".ppwwwwwaa.","...pwwwa...","....pwa....","....pwa....",".....p.....",
+      ], { p: "#ed8edc", w: "#fffadc", a: "#61e3d7", b: "#7156c2" });
+      r(59, -37, 3, 2, "#8b7da9");
+    }
+    function serverBay(t, m) {
+      const rest = m === "idle", alert = m === "blocked";
+      ellipse(61, 1, 16, 3, "#12163399");
+      bevel(48, -43, 27, 45, "#46577f", lineInk);
+      r(50, -42, 22, 1, "#8a9fbe");
+      rect(50, -40, 23, 15, "#10223f", lineInk);
+      for (let j = 0; j < 19; j++) {
+        const k = (j + Math.floor(t / 2)) % 12;
+        const h = rest ? 0 : [0,0,1,2,0,-2,6,1,-2,0,0,0][k];
+        r(52 + j, -31 - h, 1, 2, alert ? "#ff866d" : "#70efdb");
+      }
+      for (let j = 0; j < 3; j++) {
+        const y = -24 + j * 8;
+        rect(50, y, 23, 7, "#28365c", "#11162f");
+        for (let x = 52; x < 64; x += 2) r(x, y + 2, 1, 3, "#7286a4");
+        r(67, y + 2, 3, 2, alert && j === 0 ? "#ff674e" :
+          rest || (j + Math.floor(t / 3)) % 4 === 0 ? "#667695" : "#83ffe7");
+      }
+      for (let j = 0; j < 12; j++)
+        r(-17 + j * 4, 3, 3, 2, j === 11 ? "#6bdced" : "#808fb7");
+    }
+    function glmBooks() {
+      const edge = "#302a40", pearl = "#ebe4de", blue = "#568fc8";
+      // 带索引签的两本资料夹与瓷杯，放在人物最右轮廓之外。
+      ellipse(61, -1, 16, 4, "#72435470");
+      for (let j = 0; j < 2; j++) {
+        const x = 49 + j * 2, y = -7 - j * 7;
+        rect(x, y, 25, 8, j ? "#444363" : blue, edge);
+        r(x + 3, y + 2, 21, 4, "#f7ead0");
+        r(x + 5, y + 4, 18, 1, "#c4a699");
+        r(x + 17 - j * 8, y + 3, 3, 5, j ? "#88d5ed" : "#e39c83");
+      }
+      bevel(64, -24, 8, 9, "#927178", edge);
+      rect(66, -22, 4, 5, "#bc9a85", pearl);
+      bevel(54, -26, 13, 13, pearl, edge);
+      r(55, -23, 3, 8, "#bdb2c0");
+      r(56, -24, 9, 2, "#70434a");
+      r(57, -17, 9, 2, blue);
+    }
+    // 深浅三色控制桌面背光、受光面与前缘。桌垫用各自服装的辅色。
+    const oak = ["#e7a574", "#f3b87e", "#ffdd9f"];
+    const desks = [
+      { props: reception, mat: "#b95472", trim: "#ffb3b4", wood: ["#e19a83","#ffc59f","#ffe2b7"] },
+      { props: study, mat: "#61354a", trim: "#b9795d", wood: ["#ca784e","#e29b60","#ffd68e"] },
+      { props: drafting, mat: "#416399", trim: "#bde2ff", wood: oak },
+      { props: deskWhale, mat: "#244877", trim: "#6da8ca", wood: oak },
+      { props: testBench, mat: "#393965", trim: "#a781df", wood: ["#75629c","#9588bc","#d3bafa"] },
+      { props: reviewTray, mat: "#43233d", trim: "#a9535b", wood: ["#59364c","#7c4c55","#c48870"] },
+      { props: glmBooks, mat: "#464863", trim: "#8888a2", wood: oak },
+      { props: serverBay, mat: "#222e51", trim: "#6faad8", wood: ["#38446b","#4e648b","#95bfdf"] },
+      { props: teaTable, mat: "#686296", trim: "#c4b5ea", wood: oak },
+      { props: llamaDesk, mat: "#79afad", trim: "#f4ecca", wood: ["#e8b588","#ffdaa4","#fff3c8"] },
+    ];
+    function furniture(i, t, m, front, fresh) {
+      const deep = i === 3, glm = i === 6;
+      const { props, mat, trim, wood } = desks[i];
+      const [back, surface, lip] = wood;
+      const activity = fresh ? "idle" : m;
       c.save();
       try {
         c.scale(0.5, 0.5);
         const edge = "#302a40", steel = "#85839b", pearl = "#ebe4de",
           blue = "#568fc8", night = "#242339", awake = !fresh && m !== "idle";
         if (!front) {
-          // 暖木桌架延续开发岛的木色，蓝灰软椅和桌垫衬出黑发。
+          // 同一视角、光源和桌架。桌垫和桌面反光取自各自的配色。
           ellipse(1, 34, 80, 10, "#502b4342");
           ellipse(0, 33, 74, 6, "#40243d55");
           bevel(-19, -54, 63, 42, "#514f6c", edge);
           bevel(-21, -51, 67, 39, "#9893ae", edge);
-          bevel(-19, -49, 63, 36, "#555776", "#b7aec9");
+          bevel(-19, -49, 63, 36, deep || glm ? "#555776" : mat, "#b7aec9");
           for (const x of [-18, 38]) {
             r(x, -44, 5, 23, "#37334e");
             r(x + 1, -42, 2, 17, "#7d7a99");
@@ -2465,58 +2663,40 @@ if (typeof module !== "undefined") module.exports = Feedback;
           for (const x of [-72, 41]) {
             rect(x + 3, 29, 26, 7, "#514257", edge);
             rect(x, 10, 32, 23, "#8b5150", edge);
-            rect(x + 2, 16, 28, 15, "#d99669", "#573d4a");
-            r(x + 3, 17, 26, 3, "#a86250");
-            r(x + 4, 29, 24, 1, "#f8bc84");
+            rect(x + 2, 16, 28, 15, wood === oak ? "#d99669" : back, "#573d4a");
+            r(x + 3, 17, 26, 3, wood === oak ? "#a86250" : "#30243654");
+            r(x + 4, 29, 24, 1, wood === oak ? "#f8bc84" : surface);
             rect(x + 11, 20, 10, 4, steel, edge);
             r(x + 12, 21, 8, 1, pearl);
           }
           // 向后收两侧桌角，近沿留出一条连续的亮边。
           rect(-78, 4, 158, 13, "#975251", edge);
-          r(-76, 10, 154, 4, "#cd7960");
-          r(-75, 11, 151, 1, "#ef9f6d");
+          r(-76, 10, 154, 4, wood === oak ? "#cd7960" : back);
+          r(-75, 11, 151, 1, wood === oak ? "#ef9f6d" : surface);
           for (let j = 0; j < 5; j++)
             r(-74 - j, -18 + j * 5, 150 + j * 2, 6, edge);
           for (let j = 0; j < 5; j++)
-            r(-73 - j, -17 + j * 5, 148 + j * 2, 5, j < 2 ? "#e7a574" : "#f3b87e");
-          r(-73, -17, 148, 1, "#ffda98");
-          r(-77, 8, 156, 2, "#ffdd9f");
+            r(-73 - j, -17 + j * 5, 148 + j * 2, 5, j < 2 ? back : surface);
+          r(-73, -17, 148, 1, wood === oak ? "#ffda98" : lip);
+          r(-77, 8, 156, 2, lip);
           for (const [x,y,w] of [[-73,-13,20],[-70,-5,16],[-74,5,30],[51,4,15],[54,6,21],[57,-12,13]])
-            r(x, y, w, 1, "#bf775986");
+            r(x, y, w, 1, wood === oak ? "#bf775986" : "#51324a46");
           bevel(-35, -15, 82, 23, deep ? "#173260" : "#34344d", edge);
-          bevel(-34, -14, 80, 21, deep ? "#244877" : "#464863", deep ? "#6da8ca" : "#8888a2");
+          bevel(-34, -14, 80, 21, mat, trim);
           r(-30, 6, 70, 1, "#afb3ca");
           ellipse(9, -6, 33, 8, "#1b1a35a6");
           if (awake) {
             r(-33, -13, 23, 10, "#71caff24");
             r(-32, -13, 12, 12, "#96e5ff20");
           }
-          if (deep) {
-            deskWhale();
-            return;
-          }
-          // 带索引签的两本资料夹与瓷杯，放在人物最右轮廓之外。
-          ellipse(61, -1, 16, 4, "#72435470");
-          for (let j = 0; j < 2; j++) {
-            const x = 49 + j * 2, y = -7 - j * 7;
-            rect(x, y, 25, 8, j ? "#444363" : blue, edge);
-            r(x + 3, y + 2, 21, 4, "#f7ead0");
-            r(x + 5, y + 4, 18, 1, "#c4a699");
-            r(x + 17 - j * 8, y + 3, 3, 5, j ? "#88d5ed" : "#e39c83");
-          }
-          bevel(64, -24, 8, 9, "#927178", edge);
-          rect(66, -22, 4, 5, "#bc9a85", pearl);
-          bevel(54, -26, 13, 13, pearl, edge);
-          r(55, -23, 3, 8, "#bdb2c0");
-          r(56, -24, 9, 2, "#70434a");
-          r(57, -17, 9, 2, blue);
+          props(t, activity);
           return;
         }
 
         if (deep) {
           deepSeekInput(m);
-          deepSeekScope(t, fresh ? "idle" : m);
-        } else {
+          deepSeekScope(t, activity);
+        } else if (glm) {
           // 工作格里手指和机械键盘本就连在一起。其余格才摆放空键盘。
           if (m !== "work") {
             bevel(-24, -5, 43, 10, night, "#17182b");
@@ -2538,6 +2718,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
         }
 
         // 屏幕偏向座位，左侧机壳可见。复用所有状态的 24×13 内容。
+        if (!deep && !glm) c.translate(-6, 0);
         ellipse(-52, 0, 21, 4, "#77405477");
         bevel(-64, -4, 27, 6, steel, edge);
         r(-61, -3, 21, 1, pearl);
@@ -2548,112 +2729,30 @@ if (typeof module !== "undefined") module.exports = Feedback;
         for (let y = -32; y <= -18; y += 3) r(-73, y, 2, 1, edge);
         r(-69, -42, 35, 2, "#b6acbb");
         bevel(-70, -42, 41, 34, night, "#19172c");
-        r(-68, -41, 37, 1, steel);
+        r(-68, -41, 37, 1, deep || glm ? steel : trim);
         r(-30, -39, 1, 28, awake ? "#96daf8" : steel);
         r(-65, -10, 30, 1, "#584f6c");
         r(-34, -11, 3, 1, awake ? "#90f3de" : "#9591b0");
+        if (i === 0) {
+          rect(-53, -10, 9, 8, "#ffe39b", "#a56857");
+          rect(-47, -11, 10, 10, "#ffb4ce", "#9c526e");
+          r(-45, -9, 6, 1, "#c3677c");
+          r(-45, -6, 4, 1, "#c3677c");
+        }
         c.translate(-68, -39);
         c.scale(1.5, 2);
         r(0, 0, 24, 13, "#182e44");
         r(0, 0, 24, 1, "#71859d");
-        screenContent(i, t, fresh ? "idle" : m, 0, 0);
+        screenContent(i, t, activity, 0, 0);
       } finally {
         c.restore();
       }
-    }
-    function desk(x, y, i) {
-      if (i === 3 || i === 6) {
-        // 旧桌面有七道随机木纹，保留序列，避免其余工位的纹理改变。
-        for (let j = 0; j < 7; j++) { rand(66); rand(7); }
-        return;
-      }
-      at(x, y, () => {
-        ellipse(0, 17, 41, 6, "#572f414d");
-        bevel(-10, -27, 33, 28, "#32374c");
-        bevel(-9, -26, 31, 24, "#505475");
-        r(-7, -26, 26, 2, "#8286a6");
-        r(18, -22, 2, 12, "#5e6e8a");
-        for (let a of [-36, 21]) {
-          rect(a, 0, 16, 18, "#9b5846");
-          rect(a + 1, 5, 14, 11, "#cf8555", shade);
-          r(a + 6, 8, 5, 2, ink);
-        }
-        rect(-38, -4, 77, 15, "#b76a46");
-        rect(-39, -9, 79, 15, "#f5b772");
-        r(-38, -8, 77, 2, "#ffdfa0");
-        r(-38, 3, 77, 2, "#cd7544");
-        r(-37, 6, 75, 1, "#ffbd70");
-        for (let j = 0; j < 7; j++)
-          r(-36 + rand(66), rand(7) - 5, 6, 1, "#c074495c");
-        ellipse(5, -5, 19, 3, "#7c423a66");
-        rect(-6, -4, 23, 7, "#58506b");
-        r(-5, -3, 21, 4, "#cec7bc");
-        for (let j = 0; j < 10; j++) {
-          r(-4 + j * 2, -2, 1, 1, "#84788b");
-          r(-4 + j * 2, 0, 1, 1, "#84788b");
-        }
-        r(2, 0, 7, 1, "#ffffea");
-        rect(18, -3, 5, 6, "#fff2d4");
-        r(20, -2, 1, 2, shade);
-        // Small items are part of the furniture, never part of the portraits.
-        if (i === 0) {
-          rect(25, -11, 13, 10, "#374055");
-          for (let j = 0; j < 3; j++) {
-            r(26 + j * 4, -10, 2, 2, whiteDesk);
-            r(26 + j * 4, -14 + j, 2, 2, ink);
-            r(28 + j * 4, -14 + j, 2, 2, whiteDesk);
-          }
-          r(28, -6, 7, 1, "#f6bdb1");
-          r(28, -4, 3, 1, whiteDesk);
-        } else if (i === 1) {
-          for (let j = 0; j < 3; j++) {
-            let q = 26 + (j % 2);
-            rect(q, -4 - j * 3, 12, 4, ["#794555", "#fff4cc", "#ac543b"][j]);
-            r(q + 2, -3 - j * 3, 9, 1, whiteDesk);
-            r(q + 1, -2 - j * 3, 9, 1, people[i][5]);
-          }
-          r(34, -8, 2, 5, "#fec553");
-        } else if (i === 4) {
-          rect(27, -5, 10, 4, "#7b5ca0");
-          rect(29, -9, 6, 5, "#eaf6ff");
-          sprite(
-            26,
-            -19,
-            [
-              ".....b.....",
-              "....bwb....",
-              "....bwb....",
-              "...pwwwa...",
-              ".ppwwwwwaa.",
-              "...pwwwa...",
-              "....pwa....",
-              "....pwa....",
-              ".....p.....",
-            ],
-            { p: "#e07bdc", w: whiteDesk, a: "#61e3d7", b: "#7156c2" },
-          );
-        } else if (i === 7) {
-          rect(26, -16, 12, 15, "#585775");
-          for (let k = 0; k < 3; k++) {
-            r(27, -14 + 4 * k, 10, 3, ink);
-            r(28, -13 + 4 * k, 4, 1, "#97b0df");
-            r(35, -13 + 4 * k, 1, 1, "#64ffbd");
-          }
-        } else if (i === 8 || i === 5) pot(32, -2);
-        else {
-          rect(32, -7, 6, 5, "#f9edda");
-          rect(27, -10, 8, 9, "#fffcda");
-          r(28, -9, 6, 2, shade);
-          r(29, -6, 4, 3, people[i][5]);
-        }
-      });
     }
     // The room is painted once, so a restored context needs the whole static picture again.
     function paintBg() {
       seed = 302;
       c = ctx2d(bg);
       floor();
-      pos.forEach(([x, y], i) => desk(x, y, i));
     }
     paintBg();
     bg.addEventListener("contextrestored", () => {
@@ -3130,16 +3229,63 @@ if (typeof module !== "undefined") module.exports = Feedback;
       }
     }
     // The screen tells the moods apart: code typing, scrolling review, test rows, a call, a stall.
-    function pc(i, t, m) {
-      rect(-25, -8, 6, 7, "#535372");
-      rect(-30, -3, 17, 3, "#808298");
-      bevel(-36, -22, 28, 19, "#3b3852");
-      r(-34, -20, 24, 13, "#182e44");
-      r(-34, -20, 24, 1, "#71859d");
-      r(-24, -6, 5, 1, "#78758b");
-      // 电源灯跟 22 格乐句：敲键的 16 格亮着，回看的 6 格暗下去。
-      r(-12, -6, 2, 1, (t + i * 7) % 22 < 16 ? "#8eff98" : "#42635d");
-      screenContent(i, t, m, -34, -20);
+    // 工作态显示各自处理的内容。其他状态共用同一套符号，交接时仍可辨认。
+    function workDisplay(i, t, g) {
+      const stripe = Math.floor(t / 5), mint = "#83efd3", rose = "#ff8bad", sky = "#91caff";
+      g(1, 1, 22, 11, "#172943");
+      switch (i) {
+        case 0: // 需求看板
+          [rose, brass, mint].forEach((col, j) => {
+            const x = 2 + 7 * j;
+            g(x, 2, 6, 1, col);
+            g(x, 4, 6, 3, col);
+            if (j !== 1) g(x, 8, 6, 3, "#6882a5");
+            if (stripe % 3 === j) g(x + 1, 5, 4, 1, paper);
+          });
+          break;
+        case 1: // 批注中的需求文档
+          g(4, 1, 16, 11, paper);
+          g(6, 2, 7, 1, "#a04e4b");
+          for (let j = 0; j < 4; j++) {
+            const y = 4 + 2 * j;
+            if (stripe % 4 === j) g(5, y, 14, 2, "#ffcd85");
+            g(6, y, 12 - j % 2 * 4, 1, "#635275");
+          }
+          break;
+        case 2: // 架构图
+          g(11, 4, 1, 4, sky);
+          g(4, 6, 15, 1, sky);
+          g(8, 2, 7, 3, mint);
+          for (let j = 0; j < 3; j++) {
+            g(4 + j * 7, 6, 1, 3, sky);
+            g(2 + j * 7, 8, 5, 3, j === stripe % 3 ? brass : sky);
+          }
+          break;
+        case 5: // 删除与新增的行
+          for (let j = 0; j < 2; j++) {
+            const y = 2 + j * 5, col = j ? mint : rose;
+            g(1, y, 22, 4, j ? "#205153" : "#562c48");
+            g(2, y + 1, 3, 1, col);
+            if (j) g(3, y, 1, 3, col);
+            g(7, y + 1, 9 + j * 4, 1, col);
+            g(7, y + 3, 5 + stripe % 5, 1, col);
+          }
+          break;
+        case 4: // 测试矩阵
+          for (let j = 0; j < 15; j++)
+            g(2 + (j % 5) * 4, 2 + Math.floor(j / 5) * 3, 3, 2,
+              j === stripe % 15 ? brass : j < stripe % 15 ? mint : "#907ac8");
+          break;
+        case 7: // 资源占用条与终端
+          for (let j = 0; j < 3; j++) {
+            g(2, 2 + 2 * j, 20, 1, "#365374");
+            g(2, 2 + 2 * j, 5 + (j * 8 + stripe) % 14, 1, j ? sky : mint);
+          }
+          g(2, 9, 2, 2, mint);
+          g(6, 9, 6, 1, paper);
+          if (stripe % 2 === 0) g(13, 9, 1, 2, paper);
+          break;
+      }
     }
     function screenContent(i, t, m, x, y) {
       // Screen content only. The glass is 24x13 at (-34,-20) and every content pixel
@@ -3184,6 +3330,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
             g(5 + k * 6, 10, 3, 1, up ? "#16304a" : "#2c5373");
           }
         } else if (m === "work") {
+          if (i !== 3 && i !== 6 && i !== 8 && i !== 9) return workDisplay(i, t, g);
           // Developing: an editor that types two characters a step, then scrolls up.
           g(1, 1, 22, 1, "#2f5d80");
           g(1, 2, 22, 10, "#152a40");
@@ -3352,7 +3499,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
       });
     }
     // Desk-level action for one seat: fingertips, pressed keys, mouse hand, handset.
-    // People move in bursts with pauses; the screen keeps a steady machine rhythm (see pc).
+    // People move in bursts with pauses; the screen keeps a steady machine rhythm (see screenContent).
     // Everything stays below the face and only touches the rows the portrait leaves free.
     function cat(t) {
       at(300, 311, () => {
@@ -3583,34 +3730,25 @@ if (typeof module !== "undefined") module.exports = Feedback;
       }
     }
     function drawWorker(i, m, v, still, call, hovered, fresh) {
-      const customDesk = i === 3 || i === 6;
-      if (customDesk) devFurniture(i, v, m, false, fresh);
+      furniture(i, v, m, false, fresh);
       // 整格直取：脸、身体、手、袖子、道具都来自同一张原生图，不叠任何程序笔画。
       if (sheets[i] && sheets[i].naturalWidth) {
         pose(i, v, m, still, fresh);
         const keepSmooth = c.imageSmoothingEnabled;
         c.imageSmoothingEnabled = true;
         c.imageSmoothingQuality = "high";
-        // 打字格的键盘随整张原画绘制，固定其落点，避免键盘跟着呼吸漂移。
-        const x = i === 3 ? -16 : -14;
-        if (customDesk && m === "work") nativeCell(c, i, m, x, i === 3 ? -38 : -39, 40);
-        else nativeCell(c, i, m, x + P[3], -41 + P[2] / 2, 40);
+        // 桌上的手账、蓝图和电脑随整格原画绘制。接触桌面的动作固定落点。
+        const x = i === 6 ? -14 : -16;
+        const resting = m === "work" || (m === "repair" && [1, 2, 5, 7].includes(i))
+          || (i === 2 && m === "test");
+        if (resting) nativeCell(c, i, m, x, i === 6 ? -39 : -38, 40);
+        else nativeCell(c, i, m, x + P[3], (i === 3 || i === 6 ? -41 : -40) + P[2] / 2, 40);
         c.imageSmoothingEnabled = keepSmooth;
       }
       // 屏幕先回待机一帧再换内容：屏幕不会与人物同帧整屏跳。
-      if (customDesk) devFurniture(i, v, m, true, fresh);
-      else at(2, 0, () => pc(i, v, fresh ? "idle" : m));
-      if (i === 2 || i === 9) {
-        for (let j = 0; j < 2; j++)
-          r(29 + 3 * j, -12 - ((v + j * 2) % 7), 1, 3, "#fff7d4bb");
-      }
+      furniture(i, v, m, true, fresh);
     }
     // Roster preview: one centred workstation on a dedicated 120x120 context.
-    // Furniture is rendered once per person (desk() uses rand), then reused.
-    const pvW = 84,
-      pvH = 68,
-      pvOX = 42,
-      pvOY = 45;
     // The scene paints at 2x (c.setTransform(2,0,0,2,0,0)), so its 80px staff
     // sprite lands 1:1 on the device grid. The preview used to draw at 1x,
     // which halved that sprite to 40px and threw the eyes away before the
@@ -3620,28 +3758,6 @@ if (typeof module !== "undefined") module.exports = Feedback;
     const pvZoom = 2,
       pvCX = -2,
       pvCY = -14;
-    let pvDesks = null;
-    function pvDeskStrip() {
-      if (pvDesks) return pvDesks;
-      let keep = c;
-      pvDesks = document.createElement("canvas");
-      pvDesks.width = pvW * people.length;
-      pvDesks.height = pvH;
-      c = pvDesks.getContext("2d",{willReadFrequently:true});
-      try {
-        c.imageSmoothingEnabled = false;
-        for (let k = 0; k < people.length; k++) {
-          c.save();
-          c.translate(k * pvW + pvOX, pvOY);
-          desk(0, 0, k);
-          c.restore();
-        }
-      } finally {
-        c = keep;
-      }
-      return pvDesks;
-    }
-    // Draws only this desk: no office, no scene state, no per-frame objects.
     // The shared context and pose are borrowed and always restored.
     // scale 是设备像素倍率（缺省 1）：人物整格由原生图直接采样到 side=120*scale，
     // 不经过 120px 的中间层再放大，家具仍按整数倍最近邻放大保持像素风。
@@ -3669,17 +3785,6 @@ if (typeof module !== "undefined") module.exports = Feedback;
           pvZoom * k,
           (60 - (60 + pvCX) * pvZoom) * k,
           (60 - (70 + pvCY) * pvZoom) * k,
-        );
-        g.drawImage(
-          pvDeskStrip(),
-          i * pvW,
-          0,
-          pvW,
-          pvH,
-          60 - pvOX,
-          70 - pvOY,
-          pvW,
-          pvH,
         );
         g.translate(60, 70);
         drawWorker(i, m, still ? 0 : t, still, m === "talk", false, fresh);
@@ -3821,6 +3926,12 @@ if (typeof module !== "undefined") module.exports = Feedback;
       view = k;
       $("title").textContent = title;
       panel.innerHTML = html;
+      // 先画首帧，暂停和减少动态时也无需等下一次房间刷新。
+      const seat = panel.querySelector(".pwmini");
+      if (seat) {
+        const still = calm.matches || !!(db && db.paused);
+        seatLiveFrame(seat, still ? 0 : Math.max(0, drawn), still);
+      }
       if (!modal.open) modal.showModal();
       modal.scrollTop = 0;
     }
