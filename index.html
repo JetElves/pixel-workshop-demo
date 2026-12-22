@@ -535,6 +535,57 @@
       color: #aab6cd;
       font-size: 12px;
     }
+    /* 项目卡：一张卡就是一个项目，进去以后才提需求。 */
+    #panel .spaceCard {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border-left: 8px solid #7ce1bf;
+    }
+    #panel .spaceCard:hover {
+      border-color: #438978;
+    }
+    #panel .spaceCard.wait {
+      border-left-color: #ffb53e;
+    }
+    .spaceCard b {
+      font-size: 17px;
+    }
+    .spaceCard .meter {
+      display: flex;
+      gap: 3px;
+      margin: 8px 0 6px;
+    }
+    .spaceCard .meter i {
+      height: 7px;
+      flex: 1;
+      max-width: 34px;
+      background: #dccfb8;
+    }
+    .spaceCard .meter .on {
+      background: #3fa987;
+    }
+    .pill.first {
+      background: #ffd08a;
+      color: #6b3a12;
+    }
+    .pill.later {
+      background: #ddd5cb;
+      color: #665a5f;
+    }
+    .facts {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 5px 12px;
+      margin: 0;
+    }
+    .facts dt {
+      color: #706078;
+    }
+    .facts dd {
+      margin: 0;
+      white-space: pre-line;
+    }
     .callLine {
       background: #fff6ce;
       border-color: #b88751;
@@ -1739,7 +1790,7 @@
         <div id="say" aria-live="polite"></div>
       </div>
       <button class="action mint" id="dispatch">工作进度</button
-      ><button class="action" id="request" data-ico="add">提需求</button>
+      ><button class="action" id="request" data-ico="board">项目</button>
     </footer>
     <div id="notice" hidden></div>
     <dialog id="pop">
@@ -4094,9 +4145,46 @@ if (typeof module !== "undefined") module.exports = Feedback;
         paused: false,
         speed: 1,
         clock: 0,
-        draft: {},
+        spaces: [],
+        space: 0,
         focus: 0,
       };
+    }
+    // 项目在上层，需求（db.projects）用 space 挂在某个项目下面。
+    const levels = ["先做", "正常", "先放着"];
+    const spaceOf = (id) => db.spaces.find((a) => a.id === Number(id));
+    const asks = (id) => db.projects.filter((p) => p.space === id);
+    function addSpace(info) {
+      const it = {
+        id: db.spaces.reduce((n, a) => Math.max(n, a.id), 0) + 1,
+        name: "",
+        goal: "",
+        users: "",
+        owner: "",
+        out: "",
+        rules: "",
+        draft: {},
+        ...info,
+      };
+      db.spaces.push(it);
+      db.space = it.id;
+      return it;
+    }
+    // 旧存档没有项目：把原来的需求和草稿收进一个默认项目，不丢数据。
+    function tidy() {
+      if (!Array.isArray(db.spaces)) db.spaces = [];
+      const lost = db.projects.filter((p) => !spaceOf(p.space)),
+        draft = db.draft;
+      delete db.draft;
+      if (lost.length || draft?.name) {
+        const it = addSpace({
+          name: lost.length && lost.every((p) => p.demo) ? "知识库" : "我的项目",
+          goal: "升级前的需求都收在这里，可以改名。",
+        });
+        for (const p of lost) p.space = it.id;
+        if (draft?.name) it.draft = draft;
+      }
+      if (!spaceOf(db.space)) db.space = db.spaces[0]?.id || 0;
     }
     let db;
     try {
@@ -4112,7 +4200,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
       }
     }
     function project(name, accept, lines, links = [], demo = false) {
-      let p = { id: ++db.seq, name, accept, s: 0, children: [], demo };
+      let p = { id: ++db.seq, name, accept, s: 0, children: [], demo, space: db.space, level: 1 };
       p.children = lines.map((name, i) => ({
         id: ++db.seq,
         pid: p.id,
@@ -4131,8 +4219,9 @@ if (typeof module !== "undefined") module.exports = Feedback;
       root = (j) => (j.pid ? get(j.pid) : j);
     const running = () => all().filter((j) => j.seat != null),
       blocked = (j) => j.dep && get(j.dep).s !== 6;
+    const shelved = (j) => root(j).level === 2;
     function ready(j) {
-      if (j.seat != null || [6, 8, 9].includes(j.s)) return false;
+      if (j.seat != null || [6, 8, 9].includes(j.s) || shelved(j)) return false;
       return j.pid ? root(j).s === 3 && !blocked(j) : j.s !== 3;
     }
     function free(j) {
@@ -4182,6 +4271,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
         .filter(ready)
         .sort(
           (a, b) =>
+            (root(a).level ?? 1) - (root(b).level ?? 1) ||
             Number(b.s !== 3 || b.round > 1) -
               Number(a.s !== 3 || a.round > 1) || a.id - b.id,
         );
@@ -4271,6 +4361,25 @@ if (typeof module !== "undefined") module.exports = Feedback;
     }
     function demo() {
       db = create();
+      const other = addSpace({
+          name: "官网改版",
+          goal: "让新访客半分钟内看懂产品，并能留下联系方式。",
+          users: "第一次来的访客",
+          owner: "市场负责人",
+          out: "不做会员和付费",
+          rules: "手机上也要好用\n不改现有网址",
+          demo: true,
+        }).id,
+        home = addSpace({
+          name: "知识库",
+          goal: "让同事找得到、存得住自己常看的文档。",
+          users: "公司全体同事",
+          owner: "你",
+          out: "不做在线编辑",
+          rules: "刷新后数据不能丢\n不改原文档的链接",
+          demo: true,
+        }).id;
+      db.spaces.reverse();
       let p = project(
         "知识库收藏夹",
         "可以收藏、取消与分组，刷新后保留状态。",
@@ -4302,9 +4411,23 @@ if (typeof module !== "undefined") module.exports = Feedback;
       b.due = 12;
       d.due = 18;
       e.due = 22;
+      db.space = other;
+      const later = project(
+        "首页打开更快",
+        "手机上两秒内看到首屏内容。",
+        ["压缩首屏图片", "延后加载动画"],
+        [],
+        true,
+      );
+      later.level = 2;
+      // 示例里先看正在做的那条，放着的排在后面。
+      db.projects.push(db.projects.shift());
+      db.space = home;
+      db.focus = p.id;
       save();
     }
     if (!db) demo();
+    tidy();
     function advance() {
       let t = Date.now(),
         dt = Math.max(0, t - db.last) / 1000;
@@ -4336,7 +4459,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
     }
 
     function status(j) {
-      if (j.s === 3 && !j.pid) return "研发中";
+      if (j.s === 3 && !j.pid) return shelved(j) ? "先放着" : "研发中";
       if (j.pid && root(j).s < 3) return "待拆单";
       if (blocked(j)) return "等 #" + j.dep;
       if (j.seat != null)
@@ -4345,6 +4468,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
           " · " +
           (j.s === 3 && j.round > 1 ? "修复" : stages[j.s])
         );
+      if (shelved(j) && ![6, 8, 9].includes(j.s)) return "先放着";
       return [6, 8, 9].includes(j.s) ? stages[j.s] : "等待" + stages[j.s];
     }
     function update() {
@@ -4444,8 +4568,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
         : "工作进度";
       $("toggle").textContent = db.paused ? "继续" : "暂停";
       $("pace").textContent = db.speed + "×";
-      $("request").innerHTML =
-        icon("add") + (db.draft.name ? "继续沟通" : "提需求");
+      $("request").innerHTML = icon("board") + "项目";
       let a = work.map((j) => j.s);
       $("steps").innerHTML = [
         "需求",
@@ -4480,7 +4603,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
       // 状态变化只补绘当前帧，不推进动画时钟。
       draw(true);
     }
-    function ticket(j) {
+    function ticket(j, tag) {
       return (
         '<button class="box ticket ' +
         (j.round > 1 && j.s === 3 ? "error" : "") +
@@ -4493,6 +4616,9 @@ if (typeof module !== "undefined") module.exports = Feedback;
         "　" +
         esc(j.name) +
         (j.round > 1 ? " · 第 " + j.round + " 轮" : "") +
+        (tag === "named" && db.spaces.length > 1
+          ? '<span class="sub">　' + esc(spaceOf(root(j).space)?.name || "") + "</span>"
+          : "") +
         (j.issues?.length && j.s === 3
           ? '<div class="sub">' + esc(j.issues.at(-1)) + "</div>"
           : "") +
@@ -4520,12 +4646,35 @@ if (typeof module !== "undefined") module.exports = Feedback;
           .join("") || "<p>暂时没有记录。</p>"
       );
     }
-    function wall(tab = 0) {
-      let list = db.projects.filter((p) =>
-        tab === 0 ? p.s !== 9 : tab === 1 ? p.s === 8 : p.s === 9,
+    let wallSpace = 0;
+    function wall(tab = 0, sid = wallSpace) {
+      wallSpace = spaceOf(sid) ? Number(sid) : 0;
+      view = "wall" + tab;
+      let list = db.projects.filter(
+        (p) =>
+          (!wallSpace || p.space === wallSpace) &&
+          (tab === 0 ? p.s !== 9 : tab === 1 ? p.s === 8 : p.s === 9),
       );
       show(
-        "工单墙 · 本地模拟",
+        "工单墙 · " + (wallSpace ? spaceOf(wallSpace).name : "全部项目"),
+        (db.spaces.length > 1
+          ? '<select aria-label="只看某个项目" onchange="wall(' +
+            tab +
+            ', this.value)"><option value="0">全部项目</option>' +
+            db.spaces
+              .map(
+                (a) =>
+                  '<option value="' +
+                  a.id +
+                  '"' +
+                  (a.id === wallSpace ? " selected" : "") +
+                  ">" +
+                  esc(a.name) +
+                  "</option>",
+              )
+              .join("") +
+            "</select>"
+          : "") +
         '<div class="row">' +
           ["进行中", "待验收", "已交付"]
             .map((a, i) =>
@@ -4542,6 +4691,9 @@ if (typeof module !== "undefined") module.exports = Feedback;
                 p.id +
                 " " +
                 esc(p.name) +
+                (!wallSpace && spaceOf(p.space)
+                  ? '　<span class="pill">' + esc(spaceOf(p.space).name) + "</span>"
+                  : "") +
                 "</h3>" +
                 btn(
                   p.s === 8 ? "去验收" : status(p) + " · 查看需求",
@@ -4553,12 +4705,193 @@ if (typeof module !== "undefined") module.exports = Feedback;
             .join("") +
           (list.length ? "" : "<p>暂无工单。</p>") +
           '<div class="row">' +
-          btn("提需求", "requestForm()") +
+          btn(
+            wallSpace ? "回到项目" : "所有项目",
+            wallSpace ? "projectPage(" + wallSpace + ")" : "projectList()",
+          ) +
           btn("并行队列", "progress()") +
           "</div>" +
           historyLink(),
         "wall" + tab,
       );
+    }
+    function tally(id) {
+      const list = asks(id);
+      return {
+        list,
+        wait: list.filter((p) => p.s === 8),
+        later: list.filter((p) => p.level === 2 && ![8, 9].includes(p.s)),
+        done: list.filter((p) => p.s === 9),
+        doing: list
+          .filter((p) => p.level !== 2 && ![8, 9].includes(p.s))
+          .sort((a, b) => (a.level ?? 1) - (b.level ?? 1) || a.id - b.id),
+      };
+    }
+    function projectList() {
+      view = "spaces";
+      show(
+        "项目 · 先进项目，再提需求",
+        (db.spaces
+          .map((a) => {
+            const n = tally(a.id),
+              crew = running().filter((j) => root(j).space === a.id);
+            return (
+              '<button class="box spaceCard' +
+              (n.wait.length ? " wait" : "") +
+              '" onclick="projectPage(' +
+              a.id +
+              ')"><b>' +
+              esc(a.name) +
+              '</b><div class="sub">' +
+              esc(a.goal || "还没写目标") +
+              '</div><div class="meter" aria-hidden="true">' +
+              n.list
+                .slice(0, 14)
+                .map((_, i) => '<i class="' + (i < n.done.length ? "on" : "") + '"></i>')
+                .join("") +
+              "</div>" +
+              (n.wait.length ? "待你验收 " + n.wait.length + " · " : "") +
+              "进行中 " +
+              n.doing.length +
+              " · 先放着 " +
+              n.later.length +
+              " · 已交付 " +
+              n.done.length +
+              (crew.length
+                ? '<div class="sub">在忙：' +
+                  crew.map((j) => people[j.seat][0]).join("、") +
+                  "</div>"
+                : "") +
+              "</button>"
+            );
+          })
+          .join("") || "<p>还没有项目。先建一个，说清楚为什么做、给谁用，再往里面提需求。</p>") +
+          '<div class="row">' +
+          btn("新建项目", "projectForm()", "mint") +
+          (db.spaces.length ? btn("全部工单", "wall(0, 0)") : "") +
+          "</div>",
+        "spaces",
+      );
+    }
+    const spaceFields = [
+      ["name", "项目名称", 40, "例如，知识库"],
+      ["goal", "为什么做，想达到什么", 300, "例如，让同事找得到自己常看的文档"],
+      ["users", "给谁用", 100, "例如，公司全体同事"],
+      ["owner", "谁拍板", 40, "例如，你自己"],
+      ["out", "这个项目不做什么", 300, "例如，不做在线编辑"],
+      ["rules", "所有需求都要守的规矩", 500, "每行一条，例如，刷新后数据不能丢"],
+    ];
+    function spaceFacts(a) {
+      const rows = [
+        ["users", "给谁用"],
+        ["owner", "谁拍板"],
+        ["out", "不做什么"],
+        ["rules", "规矩"],
+      ].filter(([k]) => a[k]);
+      return rows.length
+        ? '<dl class="facts">' +
+            rows
+              .map(([k, label]) => "<dt>" + label + "</dt><dd>" + esc(a[k]) + "</dd>")
+              .join("") +
+            "</dl>"
+        : '<div class="sub">还没写给谁用、谁拍板和规矩，可以在「项目资料」里补。</div>';
+    }
+    function projectPage(id) {
+      const a = spaceOf(id);
+      if (!a) return projectList();
+      if (db.space !== a.id) {
+        db.space = a.id;
+        save();
+      }
+      view = "space" + a.id;
+      const n = tally(a.id),
+        part = (title, list) =>
+          list.length ? "<h3>" + title + " " + list.length + "</h3>" + list.map(ask).join("") : "",
+        ask = (p) =>
+          ticket(p).replace(
+            "</button>",
+            '<div class="sub">' +
+              (p.level === 0 ? '<span class="pill first">先做</span>' : "") +
+              (p.s === 3
+                ? "工单 " +
+                  p.children.filter((j) => j.s === 6).length +
+                  "/" +
+                  p.children.length +
+                  " 已通过"
+                : esc(p.accept)) +
+              "</div></button>",
+          );
+      show(
+        "项目 · " + a.name,
+        '<div class="box"><b>' +
+          esc(a.goal || "还没写目标") +
+          "</b>" +
+          spaceFacts(a) +
+          '</div><div class="row">' +
+          '<button type="button" class="action mint" id="askHere" onclick="requestForm(' +
+          a.id +
+          ')">' +
+          (a.draft?.name ? "继续沟通" : "提需求") +
+          "</button>" +
+          btn("本项目工单", "wall(0," + a.id + ")") +
+          btn("项目资料", "projectForm(" + a.id + ")") +
+          btn("所有项目", "projectList()") +
+          "</div>" +
+          part("等你验收", n.wait) +
+          part("进行中", n.doing) +
+          part("先放着", n.later) +
+          part("已交付", n.done) +
+          (n.list.length ? "" : "<p>这个项目还没有需求。点「提需求」说第一件想做的事。</p>"),
+        "space" + a.id,
+      );
+    }
+    function projectForm(id) {
+      const a = spaceOf(id);
+      show(
+        a ? "项目资料 · " + a.name : "新建项目",
+        '<form id="spaceForm">' +
+          spaceFields
+            .map(([k, label, max, hint], i) =>
+              i < 4 && k !== "goal"
+                ? '<label for="sp-' + k + '">' + label + '</label><input id="sp-' + k +
+                  '" maxlength="' + max + '" placeholder="' + hint + '" value="' +
+                  esc(a?.[k] || "") + '"' + (k === "name" ? " required" : "") + ">"
+                : '<label for="sp-' + k + '">' + label + '</label><textarea id="sp-' + k +
+                  '" maxlength="' + max + '" placeholder="' + hint + '">' +
+                  esc(a?.[k] || "") + "</textarea>",
+            )
+            .join("") +
+          '<div class="sub" id="spaceHint">只有名称必填，其余以后可以随时补。提需求时会带上这些规矩。</div><div class="row"><button class="action mint">' +
+          (a ? "保存" : "建好项目") +
+          "</button>" +
+          btn("返回", a ? "projectPage(" + a.id + ")" : "projectList()") +
+          (a && !asks(a.id).length ? btn("删除空项目", "dropSpace(" + a.id + ")") : "") +
+          "</div></form>",
+        "spaceform",
+      );
+      $("spaceForm").onsubmit = (e) => {
+        e.preventDefault();
+        const info = Object.fromEntries(
+          spaceFields.map(([k]) => [k, $("sp-" + k).value.trim()]),
+        );
+        if (!info.name) return ($("spaceHint").textContent = "请填写项目名称。");
+        if (db.spaces.some((b) => b !== a && b.name === info.name))
+          return ($("spaceHint").textContent = "已经有同名项目，换个名字。");
+        const it = a ? Object.assign(a, info) : addSpace(info);
+        save();
+        projectPage(it.id);
+      };
+    }
+    function dropSpace(id) {
+      if (asks(id).length) return;
+      db.spaces = db.spaces.filter((a) => a.id !== id);
+      db.space = db.spaces[0]?.id || 0;
+      save();
+      projectList();
+    }
+    function setLevel(id, n) {
+      act(() => (get(id).level = Number(n)));
+      detail(id);
     }
     function calls() {
       show(
@@ -4603,14 +4936,14 @@ if (typeof module !== "undefined") module.exports = Feedback;
           btn("工单墙", "wall()") +
           "</div>" +
           (waiting.length
-            ? "<h3>等你验收</h3>" + waiting.map(ticket).join("")
+            ? "<h3>等你验收</h3>" + waiting.map((j) => ticket(j, "named")).join("")
             : "") +
           "<h3>" +
           (db.paused ? "已暂停" : "执行中") +
           "</h3>" +
-          (jobs.map(ticket).join("") || "暂无执行任务") +
+          (jobs.map((j) => ticket(j, "named")).join("") || "暂无执行任务") +
           "<h3>等待工位</h3>" +
-          (queue.map(ticket).join("") || "暂无排队任务") +
+          (queue.map((j) => ticket(j, "named")).join("") || "暂无排队任务") +
           "<h3>最近动态</h3>" +
           log(db.events.slice(0, 9)),
         "progress",
@@ -4640,9 +4973,8 @@ if (typeof module !== "undefined") module.exports = Feedback;
           '</p></div><div class="sub">' +
           (sub
             ? "需求 #" + p.id + " · " + esc(p.name) + "<br>"
-            : p.demo
-              ? "演示项目 · "
-              : "") +
+            : (spaceOf(p.space) ? "项目 " + esc(spaceOf(p.space).name) + " · " : "") +
+              (p.demo ? "演示 · " : "")) +
           (sub && j.dev != null
             ? "原开发 " +
               people[j.dev][0] +
@@ -4663,8 +4995,22 @@ if (typeof module !== "undefined") module.exports = Feedback;
               j.issues.map(esc).join("<br>") +
               "</div>"
             : "") +
+          (!sub && p.s < 8
+            ? '<label for="level">先后</label><select id="level" onchange="setLevel(' +
+              id +
+              ', this.value)">' +
+              levels
+                .map(
+                  (a, i) =>
+                    '<option value="' + i + '"' + (i === (p.level ?? 1) ? " selected" : "") +
+                    ">" + a + "</option>",
+                )
+                .join("") +
+              "</select>"
+            : "") +
           '<div class="row">' +
           buttons +
+          (spaceOf(p.space) ? btn("回到项目", "projectPage(" + p.space + ")") : "") +
           btn("工单墙", "wall()") +
           "</div>" +
           (!sub && p.s >= 3
@@ -4948,7 +5294,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
           '</div></div><div class="terminal">' +
           context +
           '</div><div class="row">' +
-          (i < 2 ? btn("聊需求", "requestForm()", "mint") : "") +
+          (i < 2 ? btn("聊需求", "projectList()", "mint") : "") +
           (j ? btn("查看工单 #" + j.id, "detail(" + j.id + ")", "mint") : "") +
           btn("查看队列", "progress()") +
           btn("角色册", "gallery()") +
@@ -5570,8 +5916,11 @@ if (typeof module !== "undefined") module.exports = Feedback;
       $("castTabRoster").focus();
     }
     $("gallery").onclick = $("portrait").onclick = gallery;
-    function requestForm() {
-      let d = db.draft;
+    function requestForm(id = db.space) {
+      const home = spaceOf(id);
+      if (!home) return db.spaces.length ? projectList() : projectForm();
+      db.space = home.id;
+      let d = (home.draft ??= {});
       let n = d.step || 0;
       let question = [
         "你想做什么？描述一个实际使用场景就可以。",
@@ -5587,12 +5936,13 @@ if (typeof module !== "undefined") module.exports = Feedback;
           ? d.name + " · 主流程\n" + d.name + " · 异常处理\n+ 集成验收场景"
           : "";
       show(
-        "需求接待 · " +
-          (n === 1 ? "Claude" : "MiniMax") +
-          "　" +
-          (n + 1) +
-          "/3",
-        preview +
+        "提需求 · " + home.name + "　" + (n + 1) + "/3",
+        (home.rules || home.out
+          ? '<details class="box"><summary>本项目已经定下的</summary>' +
+            spaceFacts(home) +
+            "</details>"
+          : "") +
+          preview +
           '<div class="box talk">' +
           badge(n === 1 ? 1 : 0) +
           '<b class="chatLabel">' +
@@ -5651,8 +6001,9 @@ if (typeof module !== "undefined") module.exports = Feedback;
         }
         let p;
         act(() => {
+          db.space = home.id;
           p = project(d.name, d.accept, parts, links);
-          db.draft = {};
+          home.draft = {};
           p.from = 0;
           add(p, "你确认需求与任务范围。", null, 0);
         });
@@ -5660,7 +6011,9 @@ if (typeof module !== "undefined") module.exports = Feedback;
         flash(
           "#" +
             p.id +
-            " 已交给团队。" +
+            " 已放进「" +
+            home.name +
+            "」，交给团队。" +
             (db.paused
               ? "当前暂停，点击继续。"
               : "你可以离开，回来查看验收结果。"),
@@ -5668,12 +6021,12 @@ if (typeof module !== "undefined") module.exports = Feedback;
       };
     }
     function prev() {
-      db.draft.step--;
+      spaceOf(db.space).draft.step--;
       save();
       requestForm();
     }
     function example() {
-      db.draft = {
+      spaceOf(db.space).draft = {
         name: "工作台个性化",
         accept: "分别保存头像、主题、语言和时区，重新打开后四项设置保留。",
         tasks: "头像上传\n主题选择\n界面语言\n时区选择",
@@ -5723,12 +6076,12 @@ if (typeof module !== "undefined") module.exports = Feedback;
       save();
       update();
     };
-    $("board").onclick = $("wall").onclick = () => wall();
+    $("board").onclick = $("wall").onclick = () => wall(0, 0);
     $("dispatch").onclick = () =>
-      db.projects.some((p) => p.s === 8) ? wall(1) : progress();
+      db.projects.some((p) => p.s === 8) ? wall(1, 0) : progress();
     $("calls").onclick = calls;
     $("capacity").onclick = progress;
-    $("request").onclick = requestForm;
+    $("request").onclick = projectList;
     $("feed").onclick = progress;
     $("home").onclick = () => {
       jump(1);
@@ -5753,7 +6106,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
     function confirmReset(sample) {
       show(
         "重置工坊",
-        '<p>这将清空本版全部需求、通话和草稿。确定继续吗？</p><div class="row">' +
+        '<p>这将清空本版全部项目、需求、通话和草稿。确定继续吗？</p><div class="row">' +
           btn("确认重置", "reset(" + sample + ")", "") +
           btn("取消", "shut()") +
           "</div>",
@@ -5834,7 +6187,7 @@ if (typeof module !== "undefined") module.exports = Feedback;
           ? "有需求等你验收，可以确认发布或退回开发。"
           : db.projects.length
             ? "看工位间的电话和便签，红线表示审查或测试退回。"
-            : "来聊聊需求吧，确认后可以交给团队继续。",
+            : "先建一个项目，再往里面提需求，确认后交给团队继续。",
       );
     }
     function refresh() {
@@ -5842,6 +6195,8 @@ if (typeof module !== "undefined") module.exports = Feedback;
       let top = modal.scrollTop;
       if (view === "progress") progress();
       else if (view.startsWith("wall")) wall(+view.slice(4));
+      else if (view === "spaces") projectList();
+      else if (/^space\d+$/.test(view)) projectPage(+view.slice(5));
       else if (view.startsWith("job")) detail(+view.slice(3));
       else if (view.startsWith("pc")) computer(+view.slice(2));
       else if (view === "calls") calls();
